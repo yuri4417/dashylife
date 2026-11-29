@@ -30,10 +30,10 @@ export function formatGroupDate(dateKey: string): string {
   return `${days[date.getUTCDay()]}, ${date.getUTCDate()} de ${months[date.getUTCMonth()]} de ${date.getUTCFullYear()}`;
 }
 
-export function filterTodos(todos: Todo[], searchQuery: string): Todo[] {
+export function filterTodos(todos: Todo[], searchQuery: string, completed = false): Todo[] {
   const query = searchQuery.trim().toLowerCase();
   return todos
-    .filter((todo) => !todo.completed)
+    .filter((todo) => todo.completed === completed)
     .filter((todo) => {
       if (!query) return true;
       return (

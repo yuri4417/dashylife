@@ -17,7 +17,7 @@ export function TagList({ gameId, tags, maxVisible, mobile = false }: TagListPro
   const keyPrefix = mobile ? `${gameId}-m` : gameId;
 
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className={`gamelist-tag-list ${mobile ? 'is-mobile' : ''}`}>
       {visible.map((tag, idx) => (
         <span
           key={`${keyPrefix}-${idx}`}

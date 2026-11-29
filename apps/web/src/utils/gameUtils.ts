@@ -7,6 +7,11 @@ export const GAME_STATUS_OPTIONS: GameStatusOption[] = [
   { value: 'droppado', label: 'Droppado' },
 ];
 
+export function getGameInitials(title: string): string {
+  return title.trim().split(/\s+/).slice(0, 2)
+    .map((word) => Array.from(word)[0] ?? '').join('').toLocaleUpperCase('pt-BR');
+}
+
 const TAG_COLORS = [
   'bg-red-500/20 text-red-400 border-red-500/30',
   'bg-blue-500/20 text-blue-400 border-blue-500/30',

@@ -22,8 +22,9 @@ export function ImportModal({ file, inProgress, onFileChange, onClose, onProcess
 
   return (
     <Modal
-      title="Importar Biblioteca"
+      title="Importar biblioteca"
       onClose={onClose}
+      dismissible={!inProgress}
       icon={<FileJson size={20} className="text-accent" />}
       footer={
         <>
@@ -37,19 +38,20 @@ export function ImportModal({ file, inProgress, onFileChange, onClose, onProcess
       }
     >
       <div>
-        <label className="mb-1.5 block text-sm font-medium text-tertiary">Arquivo JSON</label>
+        <label htmlFor="import-json-file" className="mb-1.5 block text-sm font-semibold">Arquivo JSON</label>
         <input
           ref={fileInputRef}
           type="file"
           accept=".json"
           disabled={inProgress}
           onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
-          className="hidden"
+          className="peer sr-only"
           id="import-json-file"
         />
         <label
           htmlFor="import-json-file"
-          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border-subtle bg-surface px-4 py-8 text-sm text-tertiary transition-colors hover:border-border hover:bg-surface-active hover:text-primary"
+          aria-hidden="true"
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-surface px-4 py-8 text-sm text-tertiary hover:bg-surface-active peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
         >
           <Upload size={20} className="flex-shrink-0" />
           <span className="truncate">
@@ -64,6 +66,7 @@ export function ImportModal({ file, inProgress, onFileChange, onClose, onProcess
             </span>
             <button
               type="button"
+              aria-label="Remover arquivo"
               disabled={inProgress}
               onClick={clearFile}
               className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-tertiary transition-colors hover:bg-surface-active hover:text-danger"
@@ -91,8 +94,9 @@ interface ImportReviewModalProps {
 export function ImportReviewModal({ errors, validImports, inProgress, onClose, onApply }: ImportReviewModalProps) {
   return (
     <Modal
-      title="Revisar Importação"
+      title="Revisar importação"
       onClose={onClose}
+      dismissible={!inProgress}
       maxWidth="max-w-2xl"
       footer={
         <>
@@ -106,13 +110,13 @@ export function ImportReviewModal({ errors, validImports, inProgress, onClose, o
       }
     >
       {errors.length > 0 && (
-        <div className="mb-5 rounded-lg border border-red-500/20 bg-red-500/5 p-4">
-          <h4 className="mb-2 text-sm font-medium text-red-400">Itens com erro ({errors.length})</h4>
+        <div className="mb-5 rounded-lg border border-danger/25 bg-danger/5 p-4">
+          <h3 className="mb-2 text-sm font-semibold text-danger">Itens com erro ({errors.length})</h3>
           <ul className="max-h-40 space-y-2 overflow-y-auto">
             {errors.map((err, idx) => (
               <li
                 key={err.index >= 0 ? `error-${err.index}` : `error-fallback-${idx}`}
-                className="text-xs text-red-300"
+                className="text-sm text-danger"
               >
                 {err.index >= 0 ? `Item ${err.index + 1}: ` : ''}
                 {err.errors.join(', ')}
@@ -122,10 +126,10 @@ export function ImportReviewModal({ errors, validImports, inProgress, onClose, o
         </div>
       )}
       {validImports.length > 0 && (
-        <div className="mb-5 rounded-lg border border-green-500/20 bg-green-500/5 p-4">
-          <h4 className="mb-2 text-sm font-medium text-green-400">
+        <div className="mb-5 rounded-lg border border-border bg-surface-active p-4">
+          <h3 className="mb-2 text-sm font-semibold">
             Prontos para importar ({validImports.length})
-          </h4>
+          </h3>
           <ul className="max-h-40 space-y-1 overflow-y-auto">
             {validImports.map(({ game, requestId }) => (
               <li key={requestId} className="text-xs text-primary">

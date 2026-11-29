@@ -29,7 +29,7 @@ export function GameModal({
 }: GameModalProps) {
   return (
     <Modal
-      title={isEditing ? 'Editar Jogo' : 'Novo Jogo'}
+      title={isEditing ? 'Editar jogo' : 'Novo jogo'}
       onClose={onClose}
       maxWidth="max-w-lg"
       footer={
@@ -38,7 +38,7 @@ export function GameModal({
             Cancelar
           </Button>
           <Button variant="primary" onClick={onSave}>
-            {isEditing ? 'Salvar Alterações' : 'Criar Jogo'}
+            {isEditing ? 'Salvar alterações' : 'Criar jogo'}
           </Button>
         </>
       }

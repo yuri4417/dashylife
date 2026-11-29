@@ -15,6 +15,7 @@ import { TodoRepository } from './repositories/todo.repository.js';
 import { GameRepository } from './repositories/game.repository.js';
 import { RoutineRepository } from './repositories/routine.repository.js';
 import { ApiError } from './validation.js';
+import { registerTodoUpdates } from './todoUpdates.js';
 import type { AppSettings, CreateTodoInput, GameListSettings, GameStatus, TodoListSettings, UpdateTodoInput } from '@dashylife/shared';
 
 export const app = Fastify();
@@ -229,6 +230,7 @@ app.post('/api/mcp/tools/:tool', async (request, reply) => {
 app.get('/api/todos', async () => {
   return todoRepo.findAll();
 });
+registerTodoUpdates(app);
 
 app.post('/api/todos', async (request, reply) => {
   const body = request.body as CreateTodoInput;

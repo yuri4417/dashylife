@@ -16,11 +16,12 @@ export function Checkbox({ checked, onChange, label, ariaLabel }: CheckboxProps)
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
           aria-label={ariaLabel ?? label}
-          className="peer h-5 w-5 appearance-none cursor-pointer rounded-md border-2 border-border transition-colors hover:border-tertiary checked:border-accent checked:bg-accent"
+          className="peer h-5 w-5 appearance-none cursor-pointer rounded-md border border-tertiary checked:border-accent checked:bg-action"
         />
         <Check
-          className="pointer-events-none absolute left-0.5 top-0.5 h-3.5 w-3.5 text-black opacity-0 transition-opacity peer-checked:opacity-100"
+          className="pointer-events-none absolute left-[3px] top-[3px] h-3.5 w-3.5 text-action-text opacity-0 peer-checked:opacity-100"
           strokeWidth={3}
+          aria-hidden="true"
         />
       </span>
       {label && <span className="text-sm font-medium text-tertiary">{label}</span>}

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { Repetition, Todo } from '@dashylife/shared';
+import type { Repetition, Todo, TodoCompletionResult } from '@dashylife/shared';
 import { createTodo, deleteTodo as apiDeleteTodo, updateTodo } from '../utils/api';
 import { filterTodos, groupTodosByDate } from '../utils/todoUtils';
 import { useBodyScrollLock } from './useBodyScrollLock';
@@ -43,7 +43,10 @@ function toFormData(todo: Todo): TodoModalFormData {
   };
 }
 
-export function useTodos({ items: todos, loading, error, load: loadTodos, updateItems }: Collection<Todo>) {
+export function useTodos(
+  { items: todos, loading, error, load: loadTodos, updateItems }: Collection<Todo>,
+  showCompleted = false,
+) {
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -70,9 +73,9 @@ export function useTodos({ items: todos, loading, error, load: loadTodos, update
     setModalOpen(true);
   }, []);
 
-  const openCreateModal = useCallback(() => {
+  const openCreateModal = useCallback((dueDate?: string) => {
     setEditingId(null);
-    setFormData(EMPTY_FORM);
+    setFormData({ ...EMPTY_FORM, dueDate: typeof dueDate === 'string' ? dueDate : '' });
     setModalOpen(true);
   }, []);
 
@@ -146,16 +149,18 @@ export function useTodos({ items: todos, loading, error, load: loadTodos, update
     }
   }, [formData, isEditing, editingId, todos, closeModal, updateItems]);
 
-  const completeTodo = useCallback(async (id: string) => {
+  const completeTodo = useCallback(async (id: string): Promise<TodoCompletionResult | undefined> => {
     setMutationError(null);
     try {
-      const { updated, next } = await updateTodo(id, { completed: true });
+      const result = await updateTodo(id, { completed: true });
       updateItems((prev) => {
-        const tasks = prev.map((todo) => todo.id === id ? updated : todo);
-        return next ? [next, ...tasks.filter((todo) => todo.id !== next.id)] : tasks;
+        const tasks = prev.map((todo) => todo.id === id ? result.updated : todo);
+        return result.next ? [result.next, ...tasks.filter((todo) => todo.id !== result.next?.id)] : tasks;
       });
+      return result;
     } catch {
       setMutationError('Não foi possível concluir a tarefa. Tente novamente.');
+      return undefined;
     }
   }, [updateItems]);
 
@@ -170,8 +175,8 @@ export function useTodos({ items: todos, loading, error, load: loadTodos, update
   }, [updateItems]);
 
   const groupedTodos = useMemo(
-    () => groupTodosByDate(filterTodos(todos, searchQuery)),
-    [todos, searchQuery],
+    () => groupTodosByDate(filterTodos(todos, searchQuery, showCompleted)),
+    [todos, searchQuery, showCompleted],
   );
 
   return {

@@ -6,6 +6,7 @@ import {
   updateGame,
 } from '../utils/api';
 import { parseTags, serializeTags } from '../utils/gameUtils';
+import { dateString } from '../utils/calendarDates';
 import { useBodyScrollLock } from './useBodyScrollLock';
 import type { Collection } from './useCollection';
 
@@ -82,7 +83,7 @@ export function useGames({ items: games, loading, error, load: loadGames, update
       title: '',
       platform: visiblePlatforms[0] || 'Steam',
       status: 'nao-jogado',
-      date: new Date().toISOString().split('T')[0],
+      date: dateString(new Date()),
       description: '',
       tags: '',
     });

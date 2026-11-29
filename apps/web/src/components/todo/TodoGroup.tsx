@@ -4,31 +4,34 @@ import { TodoItem } from './TodoItem';
 
 interface TodoGroupProps {
   group: TodoGroupData;
+  completed?: boolean;
   onEdit: (todo: Todo) => void;
   onComplete: (id: string) => void;
   onDelete: (id: string) => void;
 }
 
-export function TodoGroup({ group, onEdit, onComplete, onDelete }: TodoGroupProps) {
+export function TodoGroup({ group, completed = false, onEdit, onComplete, onDelete }: TodoGroupProps) {
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-3">
-        <span className="whitespace-nowrap text-sm font-semibold text-primary">
+    <section className="todo-group" aria-label={formatGroupDate(group.date)}>
+      <div className="todo-group-heading">
+        <span>
           {formatGroupDate(group.date)}
         </span>
-        <div className="h-px flex-1 bg-border-subtle" />
+        <span className="todo-group-count">{group.todos.length}</span>
+        <div aria-hidden="true" />
       </div>
-      <ul className="space-y-3">
+      <ul className="todo-items">
         {group.todos.map((todo) => (
           <TodoItem
             key={todo.id}
             todo={todo}
+            completed={completed}
             onEdit={onEdit}
             onComplete={onComplete}
             onDelete={onDelete}
           />
         ))}
       </ul>
-    </div>
+    </section>
   );
 }

@@ -1,13 +1,13 @@
-import { useRef, useState, type CSSProperties } from 'react';
-import { CalendarDays, ClipboardList, Gamepad2, Home, Settings } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Routine } from './components/routine/Routine';
 import { GameList } from './components/GameList';
 import { TodoList } from './components/TodoList';
 import { Dashboard } from './components/home/Dashboard';
-import { BottomNav, type MenuItem, type SectionType } from './components/layout/BottomNav';
-import { MobileHeader } from './components/layout/MobileHeader';
+import { Topbar } from './components/layout/Topbar';
 import { Sidebar } from './components/layout/Sidebar';
+import { navigationItems, readLocation, rememberSection, sectionItem } from './components/layout/navigation';
 import { ImportModal, ImportReviewModal } from './components/settings/ImportModals';
+import { AppearanceSettings } from './components/settings/AppearanceSettings';
 import { ErrorState, LoadingState } from './components/ui/States';
 import {
   GamelistSettingsPanel,
@@ -15,28 +15,27 @@ import {
   ServicesSettingsCard,
 } from './components/settings/SettingsPanels';
 import { useAppSettings } from './hooks/useAppSettings';
-import { useBodyScrollLock } from './hooks/useBodyScrollLock';
 import { useCollection } from './hooks/useCollection';
 import { useGameImport } from './hooks/useGameImport';
-import { fetchGames, fetchTodos } from './utils/api';
+import { usePanoramaTheme } from './hooks/usePanoramaTheme';
+import { fetchGames, fetchTodos, watchTodos } from './utils/api';
 
 function App() {
-  const [appearance, setAppearance] = useState<'warm' | 'minimal'>(() => localStorage.getItem('dashylife-appearance') === 'minimal' ? 'minimal' : 'warm');
-  const [colors, setColors] = useState<Record<'warm' | 'minimal', string>>(() => {
-    const read = (key: string, fallback: string) => { const value = localStorage.getItem(key); return value && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback; };
-    return { warm: read('dashylife-accent-warm', '#c4df9b'), minimal: read('dashylife-accent-minimal', '#e4e6e4') };
-  });
-  const accent = colors[appearance];
-  const channels = [1, 3, 5].map((offset) => parseInt(accent.slice(offset, offset + 2), 16));
-  const luminance = (values: number[]) => values.map((channel) => { const value = channel / 255; return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4; }).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
-  const accentText = luminance(channels) > 0.179 ? '#000000' : '#ffffff';
-  let readableChannels = channels;
-  while (luminance(readableChannels) < 0.48) readableChannels = readableChannels.map((channel) => Math.min(255, channel + 1));
-  const readableAccent = `#${readableChannels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
-  const [selectedSection, setSelectedSection] = useState<SectionType>('home');
+  const appearance = usePanoramaTheme();
+  const [location, setLocation] = useState(readLocation);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [newPlatform, setNewPlatform] = useState('');
   const mainRef = useRef<HTMLElement>(null);
+  const focusPage = useRef(false);
+
+  useEffect(() => {
+    const navigate = () => {
+      focusPage.current = true;
+      setLocation(readLocation());
+    };
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, []);
 
   const {
     settings,
@@ -51,12 +50,42 @@ function App() {
     addPlatform,
   } = useAppSettings();
 
-  const activeSection = (selectedSection === 'todo' && !settings?.todolist.enabled)
-    || (selectedSection === 'routine' && !settings?.routine.enabled)
-    || (selectedSection === 'gamelist' && !settings?.gamelist.enabled) ? 'home' : selectedSection;
+  const menuItems = navigationItems(settings);
+  const sectionAvailable = menuItems.some((item) => item.id === location.section);
+  const activeSection = settings && !sectionAvailable ? 'home' : location.section;
+  const active = sectionItem(activeSection) ?? menuItems[0];
+  const moduleRoute = location.section === 'todo' || location.section === 'routine' || location.section === 'gamelist';
+  const moduleSettingsPending = settings === null && !settingsError && moduleRoute;
+  const moduleSettingsFailed = settings === null && !!settingsError && moduleRoute;
 
-  const todos = useCollection(fetchTodos, (settings?.todolist.enabled === true || settings?.routine.enabled === true), 'Não foi possível carregar as tarefas.');
+  useEffect(() => {
+    if (!settings) return;
+    if (!sectionAvailable) {
+      rememberSection('home');
+      if (location.section !== 'home') {
+        setLocation({ section: 'home', date: undefined, view: undefined, gameId: undefined });
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#inicio`);
+      }
+      return;
+    }
+    rememberSection(location.section);
+  }, [settings, sectionAvailable, location.section]);
+
+  useEffect(() => {
+    document.title = `${active.label} | DashyLife`;
+    if (!focusPage.current) return;
+    focusPage.current = false;
+    mainRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [active.label, location]);
+
+  const todosEnabled = settings?.todolist.enabled === true || settings?.routine.enabled === true;
+  const todos = useCollection(fetchTodos, todosEnabled, 'Não foi possível carregar as tarefas.');
   const games = useCollection(fetchGames, settings?.gamelist.enabled === true, 'Não foi possível carregar os jogos.');
+
+  useEffect(() => {
+    if (todosEnabled) return watchTodos(todos.refresh);
+  }, [todosEnabled, todos.refresh]);
 
   const {
     importModalOpen,
@@ -73,65 +102,40 @@ function App() {
     closeImportModal,
   } = useGameImport(games.refresh);
 
-  useBodyScrollLock(importModalOpen || showImportReview);
-
-  const handleSectionChange = (section: SectionType) => {
-    setSelectedSection(section);
-    mainRef.current?.scrollTo({ top: 0 });
-  };
-
   const handleAddPlatform = async () => {
     if (await addPlatform(newPlatform)) setNewPlatform('');
   };
 
-  const menuItems: MenuItem[] = [
-    { id: 'home', label: 'Home', Icon: Home },
-    ...(settings?.todolist.enabled ? [{ id: 'todo' as SectionType, label: 'Tarefas', Icon: ClipboardList }] : []),
-    ...(settings?.gamelist.enabled ? [{ id: 'gamelist' as SectionType, label: 'GameList', Icon: Gamepad2 }] : []),
-    ...(settings?.routine.enabled ? [{ id: 'routine' as SectionType, label: 'Rotina', Icon: CalendarDays }] : []),
-    { id: 'settings', label: 'Configurações', Icon: Settings },
-  ];
-
   return (
-    <div data-appearance={appearance} style={{ '--color-accent': readableAccent, '--accent-chosen': accent, '--color-action': accent, '--color-action-text': accentText } as CSSProperties} className="app-shell h-dvh flex flex-col md:flex-row overflow-hidden">
-      <MobileHeader />
-      <Sidebar
-        appearance={appearance}
-        menuItems={menuItems}
-        activeSection={activeSection}
-        collapsed={sidebarCollapsed}
-        onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
-        onSelect={handleSectionChange}
-      />
+    <div className="app-shell" data-sidebar-collapsed={sidebarCollapsed} style={appearance.style}>
+      <a className="skip-link" href="#conteudo" onClick={(event) => {
+        event.preventDefault();
+        mainRef.current?.focus();
+      }}>Ir para o conteúdo</a>
+      <Sidebar menuItems={menuItems} activeSection={activeSection} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((collapsed) => !collapsed)} />
 
-      <main ref={mainRef} className="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto pb-24 md:pb-0">
-        <header className="concept-topbar"><div><span className="concept-eyebrow">SEU ESPAÇO PESSOAL</span><p>DashyLife <span>/</span> <strong>{menuItems.find(item => item.id === activeSection)?.label}</strong></p></div></header>
-        <div className="concept-content" key={activeSection}>
-          {activeSection === 'home' && (
-            <Dashboard settings={settings} settingsError={settingsError} loadSettings={loadSettings} todos={todos} games={games} onNavigate={handleSectionChange} />
-          )}
+      <div className="panorama-workspace">
+        <Topbar section={active.label} moduleCount={settings ? menuItems.length - 2 : null} />
+        <main id="conteudo" ref={mainRef} tabIndex={-1} className="panorama-content">
+          {moduleSettingsPending ? <LoadingState /> : moduleSettingsFailed ? <ErrorState message={settingsError!} onRetry={loadSettings} /> : <>
+            {activeSection === 'home' && <Dashboard settings={settings} settingsError={settingsError} loadSettings={loadSettings} todos={todos} games={games} />}
+            {activeSection === 'routine' && <Routine key={`${location.date?.getTime() ?? 'today'}:${location.view ?? 'default'}`} collection={todos} initialDate={location.date} initialView={location.view} />}
+            {activeSection === 'todo' && <TodoList collection={todos} />}
+            {activeSection === 'gamelist' && settings && <GameList key={location.gameId ?? 'library'} collection={games} settings={settings.gamelist} initialGameId={location.gameId} />}
 
-          {activeSection === 'routine' && settings?.routine.enabled && <Routine collection={todos} />}
-          {activeSection === 'todo' && settings?.todolist.enabled && <TodoList collection={todos} />}
-          {activeSection === 'gamelist' && settings?.gamelist.enabled && <GameList collection={games} settings={settings.gamelist} />}
-
-          {activeSection === 'settings' && (
-            <div className="settings-page mx-auto max-w-6xl"><div className="page-heading"><div><span className="concept-eyebrow">DEIXE COM A SUA CARA</span><h1>Configurações</h1><p>Ajuste seu espaço do seu jeito.</p></div></div>
+            {activeSection === 'settings' && (
+              <div className="settings-page">
+              <header className="page-heading"><div><h1>Configurações</h1><p>Ajuste a aparência e os módulos do seu espaço.</p></div></header>
               <div className="settings-layout">
-                <section className="rounded-xl border border-border-subtle bg-surface p-5 sm:p-6">
-                  <h2 className="font-display text-lg font-semibold">Aparência</h2>
-                  <p className="mt-1 text-sm text-tertiary">Escolha o visual deste dispositivo.</p>
-                  <div className="mt-4 flex gap-2" role="group" aria-label="Aparência">
-                    {([['warm', 'Acolhedor'], ['minimal', 'Minimalista']] as const).map(([value, label]) => (
-                      <button key={value} type="button" aria-pressed={appearance === value} onClick={() => { setAppearance(value); localStorage.setItem('dashylife-appearance', value); }} className="appearance-option rounded-lg border border-border px-4 py-2 text-sm">{label}</button>
-                    ))}
-                  </div>
-                  <label className="mt-5 flex items-center gap-3 text-sm text-secondary">
-                    Cor de destaque para {appearance === 'warm' ? 'Acolhedor' : 'Minimalista'}
-                    <input type="color" value={colors[appearance]} onChange={(event) => { const value = event.target.value; setColors((current) => ({ ...current, [appearance]: value })); localStorage.setItem(`dashylife-accent-${appearance}`, value); }} />
-                  </label>
-                </section>
-                <McpSettingsPanel />
+                <AppearanceSettings
+                  theme={appearance.theme}
+                  accent={appearance.accent}
+                  customAccent={appearance.customAccent}
+                  onThemeChange={appearance.changeTheme}
+                  onAccentChange={appearance.changeAccent}
+                  onResetAccent={appearance.resetAccent}
+                />
+                {settingsError && <ErrorState message={settingsError} onRetry={loadSettings} />}
                 {settings ? (
                   <>
                     <ServicesSettingsCard
@@ -141,7 +145,6 @@ function App() {
                       onToggleTodolist={updateTodolistEnabled}
                       onToggleRoutine={updateRoutineEnabled}
                     />
-
                     {settings.gamelist.enabled && (
                       <GamelistSettingsPanel
                         settings={settings}
@@ -155,14 +158,14 @@ function App() {
                       />
                     )}
                   </>
-                ) : settingsError ? <ErrorState message={settingsError} onRetry={loadSettings} /> : <LoadingState />}
+                ) : !settingsError && <LoadingState />}
+                <McpSettingsPanel />
               </div>
-            </div>
-          )}
-        </div>
-      </main>
-
-      <BottomNav menuItems={menuItems} activeSection={activeSection} onSelect={handleSectionChange} />
+              </div>
+            )}
+          </>}
+        </main>
+      </div>
 
       {importModalOpen && (
         <ImportModal
@@ -173,7 +176,6 @@ function App() {
           onProcess={processImport}
         />
       )}
-
       {showImportReview && (
         <ImportReviewModal errors={importErrors} validImports={validImports} inProgress={importing} onClose={resetImport} onApply={applyValidImports} />
       )}

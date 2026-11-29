@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202b40">
+  <title>DashyLife | Panorama</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./icons.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body data-theme="light">
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#inicio" aria-label="DashyLife, visão geral">
+        <span class="brand-mark" aria-hidden="true"></span><span>dashylife<span class="brand-dot">.</span></span>
+      </a>
+      <nav class="navigation" aria-label="Navegação principal"></nav>
+      <div class="sidebar-footer">
+        <span class="sample-dot" aria-hidden="true"></span>
+        <div><strong>Dados fictícios</strong><small>Sessão temporária</small></div>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <a class="brand mobile-brand" href="#inicio" aria-label="DashyLife, visão geral">
+          <span class="brand-mark" aria-hidden="true"></span><span>dashylife<span class="brand-dot">.</span></span>
+        </a>
+        <div class="topbar-inner">
+          <div class="breadcrumb" aria-label="Localização"><span>Meu espaço</span><span id="breadcrumb-divider" aria-hidden="true"></span><strong id="page-label">Visão geral</strong></div>
+          <span class="sample-label"><span class="sample-dot" aria-hidden="true"></span> Demo interativa</span>
+        </div>
+      </header>
+      <main id="conteudo" class="main-content" tabindex="-1"></main>
+    </div>
+  </div>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form">
+      <header class="dialog-header">
+        <h2 id="editor-title"></h2>
+        <button class="icon-button" type="button" data-action="close-editor" aria-label="Fechar formulário"></button>
+      </header>
+      <div id="editor-fields" class="dialog-fields"></div>
+      <footer class="dialog-footer">
+        <button class="button secondary" type="button" data-action="close-editor">Cancelar</button>
+        <button class="button primary" type="submit">Salvar na demo</button>
+      </footer>
+    </form>
+  </dialog>
+  <div class="toast" role="status" aria-atomic="true"></div>
+  <noscript>Ative o JavaScript para navegar pela demonstração.</noscript>
+</body>
+</html>

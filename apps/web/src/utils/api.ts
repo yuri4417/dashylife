@@ -61,6 +61,39 @@ export async function fetchTodos(): Promise<Todo[]> {
   return res.json();
 }
 
+export function watchTodos(onChange: () => void) {
+  let events: EventSource | undefined;
+  let fallback: number | undefined;
+  const startPolling = () => {
+    fallback ??= window.setInterval(() => {
+      onChange();
+      if (events?.readyState === EventSource.CLOSED) connect();
+    }, 30_000);
+  };
+  const stopPolling = () => {
+    window.clearInterval(fallback);
+    fallback = undefined;
+  };
+
+  function connect() {
+    events = new EventSource(`${API_URL}/todos/events`);
+    events.onopen = () => {
+      stopPolling();
+      onChange();
+    };
+    events.onerror = startPolling;
+    events.addEventListener('todos-changed', onChange);
+  }
+
+  if (typeof window.EventSource === 'function') connect();
+  else startPolling();
+
+  return () => {
+    events?.close();
+    stopPolling();
+  };
+}
+
 export async function createTodo(input: { title: string; description?: string; dueDate?: string; repetition?: Repetition; startTime?: string | null; endTime?: string | null }): Promise<Todo> {
   const res = await apiFetch('/todos', {
     method: 'POST',

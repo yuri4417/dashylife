@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { GameImportItem, GameStatus } from '@dashylife/shared';
 import { importGames } from '../utils/api';
+import { dateString } from '../utils/calendarDates';
 import { normalizeTag } from '../utils/gameUtils';
 
 export interface ImportError {
@@ -70,7 +71,7 @@ function validateItem(item: unknown, index: number): ReviewedGame | ImportError 
       title: (title as string).trim(),
       platform: (platform as string).trim(),
       status: mappedStatus || 'nao-jogado',
-      date: (date as string | undefined) || new Date().toISOString().slice(0, 10),
+      date: (date as string | undefined) || dateString(new Date()),
       description: (description as string | undefined) || '',
       tags: Array.isArray(tags) ? tags.map(normalizeTag).filter(Boolean) : [],
     },

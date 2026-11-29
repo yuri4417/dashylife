@@ -23,7 +23,7 @@ export function TimeInput({ value, onChange, label }: { value: string; onChange:
     close();
   };
   const valid = hours !== '' && minutes !== '' && /^\d{1,2}$/.test(hours) && /^\d{1,2}$/.test(minutes) && Number(hours) <= 23 && Number(minutes) <= 59;
-  return <div className="time-input" ref={root} onKeyDown={event => { if (event.key === 'Escape' && open) { event.preventDefault(); close(); } }}>
+  return <div className="time-input" ref={root} onKeyDown={event => { if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); close(); } }}>
     <button type="button" className="time-trigger" ref={trigger} aria-label={`${label}: ${value || 'sem horário'}`} aria-expanded={open} aria-controls={panelId} onClick={() => { if (!open) { const [h, m] = (value || '09:00').split(':'); setHours(h); setMinutes(m); } setOpen(!open); }}><span className={value ? '' : 'date-placeholder'}>{value || 'Selecionar horário'}</span><Clock3 size={18} aria-hidden="true"/></button>
     {open && <div ref={panel} className="time-panel" id={panelId} role="group" aria-label={`Selecionar ${label.toLowerCase()}`}>
       <p className="time-panel-title">Escolha o horário</p>

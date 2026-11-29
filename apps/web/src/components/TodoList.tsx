@@ -1,14 +1,16 @@
-import { Plus } from 'lucide-react';
+import { Check, ListTodo, Plus, Search } from 'lucide-react';
+import { useState } from 'react';
 import type { Todo } from '@dashylife/shared';
 import type { Collection } from '../hooks/useCollection';
 import { useTodos } from '../hooks/useTodos';
 import { ActionButton } from './ui/Button';
-import { SearchInput } from './ui/SearchInput';
 import { EmptyState, ErrorState, LoadingState } from './ui/States';
 import { TodoGroup } from './todo/TodoGroup';
 import { TodoModal } from './todo/TodoModal';
+import './TodoList.css';
 
 export function TodoList({ collection }: { collection: Collection<Todo> }) {
+  const [showCompleted, setShowCompleted] = useState(false);
   const {
     loading,
     error,
@@ -19,6 +21,7 @@ export function TodoList({ collection }: { collection: Collection<Todo> }) {
     searchQuery,
     modalError,
     errorField,
+    todos,
     groupedTodos,
     loadTodos,
     setSearchQuery,
@@ -31,7 +34,10 @@ export function TodoList({ collection }: { collection: Collection<Todo> }) {
     saveTodo,
     completeTodo,
     deleteTodo,
-  } = useTodos(collection);
+  } = useTodos(collection, showCompleted);
+
+  const pendingCount = todos.filter((todo) => !todo.completed).length;
+  const completedCount = todos.length - pendingCount;
 
   if (loading) {
     return (
@@ -51,32 +57,73 @@ export function TodoList({ collection }: { collection: Collection<Todo> }) {
     );
   }
 
-  const emptyMessage = searchQuery
-    ? 'Nenhuma tarefa encontrada.'
-    : 'Nenhuma tarefa encontrada. Crie sua primeira tarefa!';
+  const emptyMessage = showCompleted
+    ? searchQuery
+      ? 'Nenhuma tarefa concluída encontrada.'
+      : 'Ainda não há tarefas concluídas.'
+    : searchQuery
+      ? 'Nenhuma tarefa pendente encontrada.'
+      : 'Nenhuma tarefa encontrada. Crie sua primeira tarefa!';
 
   return (
     <div className="module-page max-w-6xl mx-auto w-full">
       <ListHeader onCreate={openCreateModal} />
-      <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Pesquisar tarefas..." />
-      {error && <ErrorState message={error} onRetry={loadTodos} />}
-      {mutationError && <p role="alert" className="text-sm text-danger">{mutationError}</p>}
-
-      {groupedTodos.length === 0 ? (
-        <EmptyState message={emptyMessage} />
-      ) : (
-        <div className="space-y-6 sm:space-y-8">
-          {groupedTodos.map((group) => (
-            <TodoGroup
-              key={group.date}
-              group={group}
-              onEdit={openEditModal}
-              onComplete={completeTodo}
-              onDelete={deleteTodo}
+      <section className="panel tasks-panel" aria-label="Lista de tarefas">
+        <div className="tasks-toolbar">
+          <label className="tasks-search">
+            <Search size={17} aria-hidden="true" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Buscar tarefas"
+              aria-label="Buscar tarefas por título ou descrição"
             />
-          ))}
+          </label>
+          <div className="tasks-status-filter" role="group" aria-label="Filtrar tarefas por status">
+            <button
+              type="button"
+              onClick={() => setShowCompleted(false)}
+              aria-pressed={!showCompleted}
+            >
+              <ListTodo size={15} aria-hidden="true" />
+              Pendentes
+              <span>{pendingCount}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCompleted(true)}
+              aria-pressed={showCompleted}
+            >
+              <Check size={15} aria-hidden="true" />
+              Concluídas
+              <span>{completedCount}</span>
+            </button>
+          </div>
         </div>
-      )}
+
+        {error && <ErrorState message={error} onRetry={loadTodos} />}
+        {mutationError && <p role="alert" className="tasks-alert">{mutationError}</p>}
+
+        {groupedTodos.length === 0 ? (
+          <div className="tasks-empty">
+            <EmptyState message={emptyMessage} />
+          </div>
+        ) : (
+          <div className="tasks-results">
+            {groupedTodos.map((group) => (
+              <TodoGroup
+                key={group.date}
+                group={group}
+                completed={showCompleted}
+                onEdit={openEditModal}
+                onComplete={completeTodo}
+                onDelete={deleteTodo}
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
       {modalOpen && (
         <TodoModal
@@ -99,12 +146,12 @@ function ListHeader({ onCreate }: { onCreate: () => void }) {
   return (
     <div className="page-heading module-heading">
       <div>
-        <span className="concept-eyebrow">ORGANIZE SEU TEMPO</span><h1>Tarefas</h1>
-        <p>Abra espaço para o que realmente importa.</p>
+        <h1>Tarefas</h1>
+        <p>Organize seus prazos e acompanhe o que falta concluir.</p>
       </div>
-      <ActionButton onClick={onCreate}>
-        <Plus size={16} />
-        Nova Tarefa
+      <ActionButton onClick={() => onCreate()} className="tasks-create-button">
+        <Plus size={16} aria-hidden="true" />
+        Nova tarefa
       </ActionButton>
     </div>
   );

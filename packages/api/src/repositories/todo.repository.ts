@@ -8,6 +8,7 @@ import {
   db,
 } from '../db.js';
 import { ApiError, validateTimeRange } from '../validation.js';
+import { notifyTodoChange } from '../todoUpdates.js';
 
 function calculateNextDueDate(dueDate: string, repetition: Repetition): string {
   const current = new Date(dueDate);
@@ -101,7 +102,9 @@ export class TodoRepository {
       createdAt: now,
       updatedAt: now,
     };
-    return dbCreateTodo(todo);
+    const created = dbCreateTodo(todo);
+    notifyTodoChange();
+    return created;
   }
 
   update(id: string, input: TodoUpdate): Todo | TodoCompletionResult | undefined {
@@ -111,11 +114,15 @@ export class TodoRepository {
     validateWeeklyDate(input.repetition === undefined ? current.repetition : input.repetition, input.dueDate === undefined ? current.dueDate : input.dueDate);
     validateTimeRange(input.startTime === undefined ? current.startTime : input.startTime,
       input.endTime === undefined ? current.endTime : input.endTime);
-    return input.completed === undefined ? dbUpdateTodo(id, input) : updateCompletion(id, input);
+    const updated = input.completed === undefined ? dbUpdateTodo(id, input) : updateCompletion(id, input);
+    if (updated) notifyTodoChange();
+    return updated;
   }
 
   delete(id: string): boolean {
-    return dbDeleteTodo(id);
+    const deleted = dbDeleteTodo(id);
+    if (deleted) notifyTodoChange();
+    return deleted;
   }
 
 }

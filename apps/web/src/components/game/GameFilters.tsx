@@ -8,6 +8,8 @@ interface GameFiltersProps {
   statusFilter: GameStatus[];
   onPlatformChange: (platform: string, checked: boolean) => void;
   onStatusChange: (status: GameStatus, checked: boolean) => void;
+  onClear: () => void;
+  hasActiveFilters: boolean;
 }
 
 function FilterChip({
@@ -21,14 +23,12 @@ function FilterChip({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`rounded-pill border px-3 py-1.5 text-xs font-medium transition-colors ${
-        active
-          ? 'border-accent/40 bg-accent/10 text-accent'
-          : 'border-border-subtle text-tertiary hover:border-border hover:bg-surface-active'
-      }`}
+      className="game-filter-chip"
+      aria-pressed={active}
     >
-      {active && <Check size={10} className="inline mr-1" />}
+      {active && <Check size={12} aria-hidden="true" />}
       {children}
     </button>
   );
@@ -40,35 +40,41 @@ export function GameFilters({
   statusFilter,
   onPlatformChange,
   onStatusChange,
+  onClear,
+  hasActiveFilters,
 }: GameFiltersProps) {
   return (
-    <div className="mb-6 rounded-xl border border-border-subtle bg-surface p-4 sm:mb-8 sm:p-6">
-      <div className="mb-4 flex items-center gap-2">
-        <Filter size={16} className="text-accent" />
-        <span className="text-sm font-medium text-tertiary">Filtros</span>
+    <div className="game-filters">
+      <div className="game-filters-heading">
+        <span><Filter size={15} aria-hidden="true" /> Filtrar biblioteca</span>
+        {hasActiveFilters && (
+          <button type="button" onClick={onClear} className="game-clear-filters">
+            Limpar filtros
+          </button>
+        )}
       </div>
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <div>
-          <label className="mb-2 block text-[10px] font-medium uppercase tracking-widest text-tertiary">
-            Plataforma
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {allPlatforms.map((platform) => (
-              <FilterChip
-                key={platform}
-                active={platformFilter.includes(platform)}
-                onClick={() => onPlatformChange(platform, !platformFilter.includes(platform))}
-              >
-                {platform}
-              </FilterChip>
-            ))}
-          </div>
-        </div>
-        <div>
-          <label className="mb-2 block text-[10px] font-medium uppercase tracking-widest text-tertiary">
-            Status
-          </label>
-          <div className="flex flex-wrap gap-2">
+      <div className="game-filter-groups">
+        <fieldset className="game-filter-group">
+          <legend>Plataforma</legend>
+          {allPlatforms.length > 0 ? (
+            <div className="game-filter-options">
+              {allPlatforms.map((platform) => (
+                <FilterChip
+                  key={platform}
+                  active={platformFilter.includes(platform)}
+                  onClick={() => onPlatformChange(platform, !platformFilter.includes(platform))}
+                >
+                  {platform}
+                </FilterChip>
+              ))}
+            </div>
+          ) : (
+            <span className="game-filter-empty">Nenhuma plataforma configurada.</span>
+          )}
+        </fieldset>
+        <fieldset className="game-filter-group">
+          <legend>Status</legend>
+          <div className="game-filter-options">
             {GAME_STATUS_OPTIONS.map((status) => (
               <FilterChip
                 key={status.value}
@@ -79,7 +85,7 @@ export function GameFilters({
               </FilterChip>
             ))}
           </div>
-        </div>
+        </fieldset>
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
-import { Children, isValidElement, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { Children, cloneElement, isValidElement, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 const BASE_INPUT =
-  'w-full rounded-lg border bg-surface px-4 py-3 text-sm text-primary placeholder:text-tertiary transition-colors focus:border-accent focus:outline-none';
+  'min-h-[43px] w-full rounded-lg border bg-surface px-3 py-2 text-sm text-primary placeholder:text-tertiary focus:border-accent';
 
 interface FieldProps {
   label: string;
@@ -10,10 +10,14 @@ interface FieldProps {
 }
 
 export function Field({ label, children }: FieldProps) {
+  const generatedId = useId();
+  const parts = Children.toArray(children);
+  const input = parts.find((child) => isValidElement<{ id?: string }>(child) && (child.type === TextInput || child.type === TextArea));
+  const id = isValidElement<{ id?: string }>(input) ? input.props.id ?? generatedId : undefined;
   return (
     <div>
-      <label className="mb-1.5 block text-sm font-medium text-tertiary">{label}</label>
-      {children}
+      {id ? <label className="mb-1.5 block text-sm font-semibold" htmlFor={id}>{label}</label> : <div className="mb-1.5 text-sm font-semibold">{label}</div>}
+      {id ? parts.map((child) => child === input && isValidElement<{ id?: string }>(child) ? cloneElement(child, { id }) : child) : children}
     </div>
   );
 }
@@ -30,6 +34,7 @@ export function TextInput({ hasError = false, className = '', ...rest }: TextInp
   return (
     <input
       className={`${BASE_INPUT} ${hasError ? 'border-danger' : 'border-border'} ${className}`}
+      aria-invalid={hasError || undefined}
       {...rest}
     />
   );
@@ -43,6 +48,7 @@ export function TextArea({ hasError = false, className = '', ...rest }: TextArea
   return (
     <textarea
       className={`${BASE_INPUT} resize-none ${hasError ? 'border-danger' : 'border-border'} ${className}`}
+      aria-invalid={hasError || undefined}
       {...rest}
     />
   );
@@ -79,7 +85,7 @@ export function SelectInput({ children, value, onValueChange, label }: SelectInp
   return (
     <div ref={root} className="custom-select">
       <button ref={trigger} type="button" className="select-trigger" aria-label={label} aria-haspopup="listbox" aria-expanded={open} aria-controls={listId} aria-activedescendant={open ? `${listId}-${active}` : undefined} onClick={() => { setActive(Math.max(0, selected)); setOpen(!open); }} onKeyDown={(event) => {
-        if (event.key === 'Escape' && open) { event.preventDefault(); setOpen(false); }
+        if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); }
         else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); if (!open) { setActive(Math.max(0, selected)); setOpen(true); } else move(event.key === 'ArrowDown' ? 1 : -1); }
         else if (open && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); choose(active); }
         else if (open && event.key === 'Tab') setOpen(false);

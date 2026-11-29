@@ -36,6 +36,7 @@ During development, the following AI models were utilized:
 ### Tasks
 
 - Create, edit, complete, and delete tasks with optional descriptions and due dates.
+- Changes made from another device or through MCP appear automatically in open views connected to the same server.
 - Add optional start and end times; tasks without times are all-day events.
 - Repeat tasks at intervals of hours, days, or weeks. Weekly repetition supports multiple weekdays; completing a recurring task creates its next occurrence.
 - View dated tasks alongside activities in the Routine calendar. Weekly tasks with selected weekdays show their future occurrences without creating duplicate task records; editing or deleting a projected occurrence affects the pending recurring task.
@@ -45,9 +46,10 @@ During development, the following AI models were utilized:
 - Switch between daily, weekly (the default), and monthly calendar views; navigate directly to a date. Calendar weeks run from Sunday to Saturday, matching weekly recurrence.
 - Create, edit, and delete activities without adding them to the Tasks list. Activities may be one-off or recur daily, weekly, or monthly at a chosen interval, with an optional end date and multiple weekdays for weekly recurrence.
 - Create and manage color-coded categories for activities.
-- Open a day to see all-day items above a timeline, with timed events sized by duration. The current-time indicator appears only on today in the daily and weekly views.
+- Open a day in the chronological agenda, with all-day items first and a current-time indicator on today. Switch to the time grid to compare event durations and overlaps.
+- In the monthly calendar, select a date to see its full agenda. Busy dates show up to two event titles and an overflow count.
 - Click an event or use its context menu to edit or delete it. When deleting a recurring activity, choose one occurrence or that occurrence and all future ones.
-- Use the calendar and form controls on mobile, including horizontal scrolling for week and month views.
+- Use the calendar and form controls on mobile. The compact month view keeps all seven days visible, and the weekly time grid can scroll horizontally.
 
 Routine data and module settings are stored in SQLite. Recurring activities are expanded for the requested date range (up to five years); a monthly activity on a date absent from a month skips that month.
 

@@ -32,7 +32,7 @@ export function TodoModal({
 }: TodoModalProps) {
   return (
     <Modal
-      title={isEditing ? 'Editar Tarefa' : 'Nova Tarefa'}
+      title={isEditing ? 'Editar tarefa' : 'Nova tarefa'}
       onClose={onClose}
       footer={
         <>
@@ -40,7 +40,7 @@ export function TodoModal({
             Cancelar
           </Button>
           <Button variant="primary" onClick={onSave}>
-            {isEditing ? 'Salvar Alterações' : 'Criar Tarefa'}
+            {isEditing ? 'Salvar alterações' : 'Criar tarefa'}
           </Button>
         </>
       }

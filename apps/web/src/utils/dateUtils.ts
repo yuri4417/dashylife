@@ -2,16 +2,11 @@ export type DueStatus = 'overdue' | 'due-soon' | 'on-time';
 
 export function getDueStatus(dueDate: string): DueStatus {
   const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const due = new Date(dueDate);
-  due.setHours(0, 0, 0, 0);
-
-  const diffMs = due.getTime() - today.getTime();
-  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-
-  if (diffDays < 0) {
+  const day = dueDate.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return 'on-time';
+  if (day < dateString(today)) {
     return 'overdue';
-  } else if (diffDays <= 2) {
+  } else if (day <= dateString(addDays(today, 2))) {
     return 'due-soon';
   } else {
     return 'on-time';
@@ -34,4 +29,6 @@ export function formatDate(dateString: string): string {
 
   return `${dayNumber} ${month} ${year} - ${day}`;
 }
+
+import { addDays, dateString } from './calendarDates';
 

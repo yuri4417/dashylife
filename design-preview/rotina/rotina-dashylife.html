@@ -1,0 +1,510 @@
+<style>
+  #rotina-dashylife {
+    color-scheme: inherit;
+    --rt-bg: light-dark(#f7f7f2, #161c28);
+    --rt-panel: light-dark(#fff, #202838);
+    --rt-tint: light-dark(#f0f1ed, #2b3546);
+    --rt-text: light-dark(#202b40, #f2f2f5);
+    --rt-muted: light-dark(#555d69, #bac4d1);
+    --rt-line: light-dark(#dedfd9, #414c60);
+    --rt-accent: light-dark(#a53826, #ffbb9f);
+    --rt-accent-text: light-dark(#fff, #39241f);
+    --rt-highlight: light-dark(#fcebe2, #442f33);
+    --rt-nav: light-dark(#202b40, #101827);
+    --rt-nav-text: #f7f8fc;
+    --rt-task: var(--rt-accent);
+    --rt-personal: light-dark(#576ba0, #abbaff);
+    --rt-wellness: light-dark(#42765a, #94cbab);
+    --rt-leisure: light-dark(#816328, #edc983);
+    width: 100%;
+    container-type: inline-size;
+    overflow: clip;
+    border-radius: 12px;
+    background: var(--rt-bg);
+    color: var(--rt-text);
+    font: 400 15px/1.45 "Fira Sans", "Segoe UI", system-ui, sans-serif;
+  }
+  #rotina-dashylife *, #rotina-dashylife *::before, #rotina-dashylife *::after { box-sizing: border-box; }
+  #rotina-dashylife [hidden] { display: none !important; }
+  #rotina-dashylife :is(h1, h2, h3, p, ul, ol) { margin: 0; }
+  #rotina-dashylife :is(ul, ol) { list-style: none; padding: 0; }
+  #rotina-dashylife button { font: inherit; color: inherit; border: 0; background: transparent; }
+  #rotina-dashylife button:focus-visible { outline: 2px solid var(--rt-accent); outline-offset: 3px; }
+  #rotina-dashylife .rt-only-sr {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  #rotina-dashylife .rt-top {
+    display: flex; min-height: 53px; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 10px clamp(12px, 3%, 26px); background: var(--rt-nav); color: var(--rt-nav-text);
+  }
+  #rotina-dashylife .rt-brand { display: flex; align-items: center; gap: 8px; font-size: 1.27rem; font-weight: 700; letter-spacing: -.045em; }
+  #rotina-dashylife .rt-brand b { color: #ffb99b; }
+  #rotina-dashylife .rt-mark { position: relative; width: 27px; height: 27px; border-radius: 7px; background: #ffb49a; }
+  #rotina-dashylife .rt-mark::before, #rotina-dashylife .rt-mark::after { content: ""; position: absolute; }
+  #rotina-dashylife .rt-mark::before { inset: 5px 8px auto; height: 11px; border-radius: 50%; background: #882c23; }
+  #rotina-dashylife .rt-mark::after {
+    inset: 14px 4px 4px;
+    background: repeating-linear-gradient(to bottom, #882c23 0 1px, #ffb49a 1px 3px);
+  }
+  #rotina-dashylife .rt-demo { padding: 3px 8px; border: 1px solid #b9c2d270; border-radius: 100px; font-size: .75rem; white-space: nowrap; }
+  #rotina-dashylife .rt-workspace { padding: 18px clamp(10px, 3%, 28px) 24px; }
+  #rotina-dashylife .rt-head {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-block-end: 15px;
+  }
+  #rotina-dashylife .rt-head h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); font-weight: 700; letter-spacing: -.052em; line-height: 1.05; }
+  #rotina-dashylife .rt-view-group, #rotina-dashylife .rt-modes, #rotina-dashylife .rt-move {
+    display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  }
+  #rotina-dashylife :is(.rt-view-group, .rt-modes) {
+    padding: 3px; border: 1px solid var(--rt-line); border-radius: 8px; background: var(--rt-bg);
+  }
+  #rotina-dashylife :is(.rt-view-group, .rt-modes) button {
+    min-height: 34px; padding: 4px 12px; border-radius: 6px;
+    color: var(--rt-muted); font-size: .85rem; font-weight: 600; white-space: nowrap;
+  }
+  #rotina-dashylife .rt-view-group button[aria-pressed="true"] { color: var(--rt-accent-text); background: var(--rt-accent); }
+  #rotina-dashylife .rt-modes button[aria-pressed="true"] { color: var(--rt-text); background: var(--rt-tint); }
+  #rotina-dashylife .rt-panel { min-width: 0; overflow: visible; border: 1px solid var(--rt-line); border-radius: 11px; background: var(--rt-panel); }
+  #rotina-dashylife .rt-toolbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 8px 12px; padding: 13px 15px; border-bottom: 1px solid var(--rt-line);
+  }
+  #rotina-dashylife .rt-toolbar h2, #rotina-dashylife .rt-month-details h2 {
+    font-size: 1.12rem; font-weight: 600; letter-spacing: -.023em; line-height: 1.25;
+  }
+  #rotina-dashylife .rt-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 36px; padding: 5px 10px; border: 1px solid var(--rt-line); border-radius: 7px; background: var(--rt-panel);
+    color: var(--rt-text); font-size: .84rem; font-weight: 600; white-space: nowrap;
+  }
+  #rotina-dashylife .rt-button:hover { background: var(--rt-tint); }
+  #rotina-dashylife .rt-arrow { width: 36px; padding: 0; }
+  #rotina-dashylife .rt-arrow i { display: block; width: 7px; height: 7px; transform: rotate(45deg); border: solid currentColor; border-width: 1.6px 1.6px 0 0; }
+  #rotina-dashylife .rt-arrow[data-step="-1"] i { transform: rotate(-135deg); }
+  #rotina-dashylife .rt-day-content { padding: 15px; }
+  #rotina-dashylife .rt-day-view-controls { display: flex; justify-content: flex-end; margin-block-end: 12px; }
+  #rotina-dashylife .rt-group-heading { margin-block-end: 4px; color: var(--rt-muted); font-size: .85rem; font-weight: 600; }
+  #rotina-dashylife .rt-all-day { margin-block-end: 14px; }
+  #rotina-dashylife .rt-all-day .rt-row { grid-template-columns: 4px minmax(0, 1fr); }
+  #rotina-dashylife .rt-row {
+    display: grid; grid-template-columns: 86px 4px minmax(0, 1fr); align-items: center; min-height: 55px; gap: 9px;
+    padding: 7px 2px; border-bottom: 1px solid var(--rt-line);
+  }
+  #rotina-dashylife .rt-row:last-child { border-bottom-color: transparent; }
+  #rotina-dashylife .rt-time {
+    color: var(--rt-muted); font-size: .83rem; line-height: 1.25; font-variant-numeric: tabular-nums;
+  }
+  #rotina-dashylife [data-kind="task"] { --rt-kind: var(--rt-task); }
+  #rotina-dashylife [data-kind="personal"] { --rt-kind: var(--rt-personal); }
+  #rotina-dashylife [data-kind="wellness"] { --rt-kind: var(--rt-wellness); }
+  #rotina-dashylife [data-kind="leisure"] { --rt-kind: var(--rt-leisure); }
+  #rotina-dashylife .rt-marker { min-height: 29px; border-radius: 8px; background: var(--rt-kind); }
+  #rotina-dashylife .rt-event-text { display: block; min-width: 0; overflow-wrap: anywhere; }
+  #rotina-dashylife .rt-event-text strong { display: block; font-size: .93rem; font-weight: 600; }
+  #rotina-dashylife .rt-event-text small { display: block; color: var(--rt-muted); font-size: .81rem; }
+  #rotina-dashylife .rt-in-progress { color: var(--rt-accent); font-weight: 600; }
+  #rotina-dashylife .rt-now {
+    display: grid; grid-template-columns: 95px minmax(0, 1fr); align-items: center; gap: 8px;
+    padding: 4px 0; color: var(--rt-accent); font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  #rotina-dashylife .rt-now i { height: 1px; background: currentColor; }
+  #rotina-dashylife .rt-empty { padding-block: 10px 2px; color: var(--rt-muted); font-size: .9rem; }
+  #rotina-dashylife .rt-grid-wrap { display: grid; grid-template-columns: 45px minmax(0, 1fr); gap: 8px; padding-block: 10px 0; }
+  #rotina-dashylife .rt-grid-axis, #rotina-dashylife .rt-hours { position: relative; }
+  #rotina-dashylife .rt-hours { border-inline-start: 1px solid var(--rt-line); }
+  #rotina-dashylife .rt-tick { position: absolute; inset-inline-end: 3px; transform: translateY(-45%); color: var(--rt-muted); font-size: .74rem; font-variant-numeric: tabular-nums; }
+  #rotina-dashylife .rt-hour-rule { position: absolute; inset-inline: 0; height: 1px; background: var(--rt-line); }
+  #rotina-dashylife .rt-block {
+    position: absolute; z-index: 1; display: block; min-width: 0; overflow: hidden; padding: 3px 6px;
+    border-inline-start: 3px solid var(--rt-kind); border-radius: 5px;
+    background: color-mix(in srgb, var(--rt-kind) 17%, var(--rt-panel)); text-align: start; font-size: .79rem; line-height: 1.13;
+  }
+  #rotina-dashylife .rt-block strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  #rotina-dashylife .rt-block[aria-pressed="true"] { outline: 2px solid var(--rt-kind); outline-offset: 1px; }
+  #rotina-dashylife .rt-block:focus-visible { z-index: 4; outline-offset: 1px; }
+  #rotina-dashylife .rt-grid-now { position: absolute; z-index: 2; inset-inline: 0; border-top: 2px solid var(--rt-accent); pointer-events: none; }
+  #rotina-dashylife .rt-grid-now span {
+    position: absolute; inset-inline-end: 0; inset-block-start: -12px; padding: 0 5px; border-radius: 5px;
+    background: var(--rt-accent); color: var(--rt-accent-text); font-size: .72rem; font-weight: 600;
+  }
+  #rotina-dashylife .rt-event-inspect {
+    display: flex; flex-wrap: wrap; gap: 0 8px; padding: 10px 0 0; color: var(--rt-muted); font-size: .84rem;
+  }
+  #rotina-dashylife .rt-event-inspect strong { color: var(--rt-text); font-weight: 600; }
+  #rotina-dashylife .rt-weekdays, #rotina-dashylife .rt-month {
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  #rotina-dashylife .rt-weekdays { border-bottom: 1px solid var(--rt-line); }
+  #rotina-dashylife .rt-weekday { padding: 7px 5px; color: var(--rt-muted); text-align: center; font-size: .8rem; font-weight: 600; }
+  #rotina-dashylife .rt-month-cell {
+    display: flex; min-width: 0; min-height: 97px; align-items: stretch; justify-content: flex-start;
+    flex-direction: column; gap: 4px; padding: 5px; border-block-end: 1px solid var(--rt-line);
+    border-inline-end: 1px solid var(--rt-line); background: var(--rt-panel); text-align: start;
+  }
+  #rotina-dashylife .rt-month-cell:nth-child(7n) { border-inline-end: 0; }
+  #rotina-dashylife .rt-month-cell:nth-last-child(-n + 7) { border-block-end: 0; }
+  #rotina-dashylife .rt-month-cell:is(:hover, .rt-outside) { background: var(--rt-bg); }
+  #rotina-dashylife .rt-month-cell.rt-outside { color: var(--rt-muted); }
+  #rotina-dashylife .rt-month-cell[aria-pressed="true"] { background: var(--rt-highlight); box-shadow: inset 0 0 0 1px var(--rt-accent); }
+  #rotina-dashylife .rt-month-cell:focus-visible { position: relative; z-index: 1; outline-offset: -2px; }
+  #rotina-dashylife .rt-date {
+    display: grid; place-items: center; align-self: flex-start; width: 24px; height: 23px; border-radius: 7px;
+    font-size: .83rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  #rotina-dashylife .rt-month-cell[aria-current="date"] .rt-date { background: var(--rt-accent); color: var(--rt-accent-text); }
+  #rotina-dashylife .rt-month-summary {
+    display: block; min-width: 0; overflow: hidden; padding: 2px 3px 2px 4px;
+    border-inline-start: 2px solid var(--rt-kind); border-radius: 3px;
+    background: color-mix(in srgb, var(--rt-kind) 12%, var(--rt-panel));
+    font-size: .74rem; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #rotina-dashylife .rt-overflow { color: var(--rt-accent); font-size: .74rem; font-weight: 600; }
+  #rotina-dashylife .rt-mobile-count { display: none; }
+  #rotina-dashylife .rt-month-body { overflow: hidden; border-radius: 0 0 11px 11px; }
+  #rotina-dashylife .rt-month-details { margin-block-start: 13px; padding: 13px 15px; }
+  #rotina-dashylife .rt-detail-heading {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 12px;
+  }
+  #rotina-dashylife .rt-detail-heading p { color: var(--rt-muted); font-size: .85rem; margin-block-start: 2px; }
+  #rotina-dashylife #rotina-picked-items { margin-block-start: 10px; }
+  #rotina-dashylife .rt-month-details .rt-event-list { margin-block-start: 7px; }
+  @container (max-width: 610px) {
+    #rotina-dashylife .rt-month-cell { min-height: 59px; padding: 3px 1px; align-items: center; text-align: center; gap: 3px; }
+    #rotina-dashylife .rt-date { align-self: center; }
+    #rotina-dashylife :is(.rt-month-summary, .rt-overflow) { display: none; }
+    #rotina-dashylife .rt-mobile-count { display: flex; align-items: center; justify-content: center; gap: 3px; color: var(--rt-muted); font-size: .74rem; font-weight: 600; }
+    #rotina-dashylife .rt-mobile-count i { width: 4px; height: 4px; border-radius: 50%; background: var(--rt-kind); }
+  }
+  @container (max-width: 400px) {
+    #rotina-dashylife .rt-workspace { padding-inline: 8px; }
+    #rotina-dashylife :is(.rt-toolbar, .rt-day-content, .rt-month-details) { padding-inline: 11px; }
+    #rotina-dashylife .rt-row { grid-template-columns: 78px 4px minmax(0, 1fr); gap: 7px; }
+    #rotina-dashylife .rt-now { grid-template-columns: 85px minmax(0, 1fr); }
+    #rotina-dashylife .rt-time { font-size: .76rem; }
+  }
+  @media (pointer: coarse) {
+    #rotina-dashylife :is(.rt-button, .rt-view-group button, .rt-modes button) { min-height: 44px; }
+    #rotina-dashylife .rt-arrow { width: 44px; }
+  }
+</style>
+
+<div id="rotina-dashylife" lang="pt-BR">
+  <header class="rt-top">
+    <span class="rt-brand"><i class="rt-mark" aria-hidden="true"></i><span>dashylife<b>.</b></span></span>
+    <span class="rt-demo">Dados fictícios</span>
+  </header>
+  <div class="rt-workspace">
+    <header class="rt-head">
+      <h1>Rotina</h1>
+      <div class="rt-view-group" role="group" aria-label="Visualização do calendário">
+        <button class="cursor-interaction" type="button" data-view="day" aria-controls="rotina-day" aria-pressed="true">Diária</button>
+        <button class="cursor-interaction" type="button" data-view="month" aria-controls="rotina-month" aria-pressed="false">Mensal</button>
+      </div>
+    </header>
+    <div class="rt-panel">
+      <header class="rt-toolbar">
+        <h2 id="rotina-period"></h2>
+        <div class="rt-move" role="group" aria-label="Navegação no calendário">
+          <button class="rt-button rt-arrow cursor-interaction" type="button" data-step="-1" aria-label="Dia anterior"><i aria-hidden="true"></i></button>
+          <button class="rt-button cursor-interaction" type="button" data-today>Hoje</button>
+          <button class="rt-button rt-arrow cursor-interaction" type="button" data-step="1" aria-label="Próximo dia"><i aria-hidden="true"></i></button>
+        </div>
+      </header>
+      <section id="rotina-day" class="rt-day-content" aria-labelledby="rotina-period">
+        <div class="rt-day-view-controls">
+          <div class="rt-modes" role="group" aria-label="Formato do dia">
+            <button class="cursor-interaction" type="button" data-mode="agenda" aria-pressed="true">Agenda</button>
+            <button class="cursor-interaction" type="button" data-mode="hours" aria-pressed="false">Grade horária</button>
+          </div>
+        </div>
+        <div id="rotina-day-items"></div>
+      </section>
+      <section id="rotina-month" class="rt-month-body" aria-labelledby="rotina-period" hidden>
+        <div class="rt-weekdays" aria-hidden="true">
+          <span class="rt-weekday">Dom</span><span class="rt-weekday">Seg</span><span class="rt-weekday">Ter</span><span class="rt-weekday">Qua</span><span class="rt-weekday">Qui</span><span class="rt-weekday">Sex</span><span class="rt-weekday">Sáb</span>
+        </div>
+        <div class="rt-month" id="rotina-month-days" role="group" aria-label="Dias do mês"></div>
+      </section>
+    </div>
+    <section class="rt-panel rt-month-details" id="rotina-month-detail" aria-labelledby="rotina-picked" hidden>
+      <header class="rt-detail-heading">
+        <div><h2 id="rotina-picked"></h2><p id="rotina-count"></p></div>
+        <button class="rt-button cursor-interaction" type="button" data-open-day>Ver dia</button>
+      </header>
+      <div id="rotina-picked-items"></div>
+    </section>
+    <div class="rt-only-sr" id="rotina-announcement" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.getElementById('rotina-dashylife');
+  const element = (id) => root.querySelector('#rotina-' + id);
+  const exampleToday = '2026-11-30';
+  const exampleNow = 12 * 60 + 45;
+  const fullDate = new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
+  });
+  const monthDate = new Intl.DateTimeFormat('pt-BR', {
+    month: 'long', year: 'numeric', timeZone: 'UTC',
+  });
+  const kinds = { task: 'Tarefa', personal: 'Pessoal', wellness: 'Bem-estar', leisure: 'Lazer' };
+  const fixtures = [
+    ['2026-11-03', 'Caminhada', 'wellness', '07:30', '08:10'],
+    ['2026-11-05', 'Reservar o fim de semana', 'task'],
+    ['2026-11-10', 'Bloco de leitura', 'personal', '18:00', '19:00'],
+    ['2026-11-14', 'Noite de jogo', 'leisure', '19:00', '20:30'],
+    ['2026-11-18', 'Treino', 'wellness', '07:00', '08:00'],
+    ['2026-11-22', 'Revisar gastos do mês', 'task'],
+    ['2026-11-24', 'Buscar o livro da biblioteca', 'task'],
+    ['2026-11-24', 'Leitura', 'personal', '18:00', '18:45'],
+    ['2026-11-27', 'Jogos com amigos', 'leisure', '20:00', '21:30'],
+    ['2026-11-28', 'Feira do bairro', 'personal', '09:00', '10:00'],
+    ['2026-11-28', 'Sessão de jogo', 'leisure', '22:30', '00:45'],
+    ['2026-11-30', 'Separar as leituras de dezembro', 'task'],
+    ['2026-11-30', 'Responder às mensagens pendentes', 'task'],
+    ['2026-11-30', 'Planejamento da manhã', 'personal', '08:30', '09:00'],
+    ['2026-11-30', 'Bloco de estudo', 'personal', '10:00', '11:20'],
+    ['2026-11-30', 'Revisar material do curso', 'task', '10:30', '11:10'],
+    ['2026-11-30', 'Caminhada', 'wellness', '12:30', '13:10'],
+    ['2026-11-30', 'Noite de jogo', 'leisure', '19:00', '20:00'],
+    ['2026-12-01', 'Revisar gastos do mês', 'task', '17:00', '17:45'],
+    ['2026-12-02', 'Treino', 'wellness', '07:30', '08:15'],
+    ['2026-12-04', 'Jogos com amigos', 'leisure', '20:00', '21:30'],
+  ];
+
+  function atDay(value) { return new Date(value + 'T12:00:00Z'); }
+  function dayKey(date) { return date.toISOString().slice(0, 10); }
+  function offsetDay(value, offset) {
+    const date = atDay(value);
+    date.setUTCDate(date.getUTCDate() + offset);
+    return dayKey(date);
+  }
+  function capitalize(value) { return value[0].toUpperCase() + value.slice(1); }
+  function countText(n) { return n + (n === 1 ? ' compromisso' : ' compromissos'); }
+  function minutes(time) { return Number(time.slice(0, 2)) * 60 + Number(time.slice(3)); }
+  function clock(value) {
+    return String(Math.floor(value / 60) % 24).padStart(2, '0') + ':' + String(value % 60).padStart(2, '0');
+  }
+  function range(event) { return clock(event.start) + '–' + clock(event.end); }
+
+  const eventsByDay = new Map();
+  function addEvent(date, event) {
+    if (!eventsByDay.has(date)) eventsByDay.set(date, []);
+    eventsByDay.get(date).push(event);
+  }
+  fixtures.forEach(([date, title, kind, start, end], index) => {
+    const event = { id: index, title, kind, start: start ? minutes(start) : null, end: end ? minutes(end) : null };
+    if (event.end !== null && event.end < event.start) {
+      addEvent(date, { ...event, end: 1440, note: 'Termina no dia seguinte' });
+      if (event.end > 0) addEvent(offsetDay(date, 1), { ...event, start: 0, note: 'Continuação do dia anterior' });
+    } else {
+      addEvent(date, event);
+    }
+  });
+
+  function eventsFor(date) {
+    return [...(eventsByDay.get(date) || [])].sort((a, b) => (a.start ?? -1) - (b.start ?? -1) || a.end - b.end);
+  }
+
+  let date = exampleToday;
+  let view = 'day';
+  let mode = 'agenda';
+  let inspectedId = null;
+
+  function readSaved(snapshot) {
+    const saved = snapshot?.modelContent;
+    if (!saved) return false;
+    const previous = { date, view, mode };
+    if (saved.view === 'day' || saved.view === 'month') view = saved.view;
+    if (saved.mode === 'agenda' || saved.mode === 'hours') mode = saved.mode;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(saved.date) && Number.isFinite(atDay(saved.date).getTime())) date = saved.date;
+    const changed = previous.date !== date || previous.view !== view || previous.mode !== mode;
+    if (changed) inspectedId = null;
+    return changed;
+  }
+
+  function itemRow(event, current) {
+    const when = event.start === null ? '' : '<span class="rt-time">' + range(event) + '</span>';
+    const inProgress = current && event.start !== null && event.start <= exampleNow && event.end > exampleNow;
+    return '<li class="rt-row" data-kind="' + event.kind + '">' + when +
+      '<i class="rt-marker" aria-hidden="true"></i><span class="rt-event-text"><strong>' + event.title +
+      '</strong><small>' + kinds[event.kind] + '</small>' +
+      (event.note ? '<small>' + event.note + '</small>' : '') +
+      (inProgress ? '<small><span class="rt-in-progress">Em andamento</span></small>' : '') +
+      '</span></li>';
+  }
+
+  function allDayMarkup(events) {
+    if (!events.length) return '';
+    return '<section class="rt-all-day" aria-label="Dia inteiro"><h3 class="rt-group-heading">Dia inteiro</h3><ul>' +
+      events.map((event) => itemRow(event, false)).join('') + '</ul></section>';
+  }
+
+  function agendaMarkup(events, showNow) {
+    const allDay = events.filter((event) => event.start === null);
+    const timed = events.filter((event) => event.start !== null);
+    if (!events.length) return '<p class="rt-empty">Nenhum compromisso neste dia.</p>';
+    const rows = timed.map((event) => itemRow(event, showNow));
+    if (showNow) {
+      const firstLater = timed.findIndex((event) => event.start > exampleNow);
+      rows.splice(firstLater < 0 ? rows.length : firstLater, 0,
+        '<li class="rt-now"><span>Agora ' + clock(exampleNow) + '</span><i aria-hidden="true"></i></li>');
+    }
+    return allDayMarkup(allDay) + '<ol class="rt-event-list" aria-label="Compromissos com horário">' + rows.join('') + '</ol>';
+  }
+
+  function lanesFor(events) {
+    const groups = [];
+    let group = null;
+    for (const event of events) {
+      if (!group || event.start >= group.end) {
+        group = { end: 0, lanes: [], blocks: [] };
+        groups.push(group);
+      }
+      const nextFree = group.lanes.findIndex((end) => end <= event.start);
+      const lane = nextFree < 0 ? group.lanes.length : nextFree;
+      group.end = Math.max(group.end, event.end);
+      group.lanes[lane] = event.end;
+      group.blocks.push({ event, lane });
+    }
+    return groups.flatMap((group) => group.blocks.map((block) => ({ ...block, lanes: group.lanes.length })));
+  }
+
+  function renderHours(events, showNow) {
+    const timed = events.filter((event) => event.start !== null);
+    const allDay = allDayMarkup(events.filter((event) => event.start === null));
+    if (!timed.length) return allDay + '<p class="rt-empty">Nenhum compromisso com horário neste dia.</p>';
+
+    const start = Math.floor(Math.min(timed[0].start, showNow ? exampleNow : Infinity) / 60) * 60;
+    const end = Math.ceil(Math.max(...timed.map((event) => event.end), showNow ? exampleNow : 0) / 60) * 60;
+    const hourHeight = 43;
+    const offset = (value) => ((value - start) / 60) * hourHeight;
+    const ticks = [];
+    for (let time = start; time <= end; time += 60) ticks.push(time);
+    const blocks = lanesFor(timed).map(({ event, lane, lanes }) => {
+      const width = 100 / lanes;
+      const geometry = 'top:' + offset(event.start) + 'px;height:' + (offset(event.end) - offset(event.start)) +
+        'px;left:calc(' + lane * width + '% + 3px);width:calc(' + width + '% - 6px)';
+      return '<button class="rt-block cursor-interaction" type="button" data-item="' + event.id + '" data-kind="' + event.kind +
+        '" aria-pressed="false" aria-label="' + event.title + ', ' + range(event) +
+        '" data-tooltip="' + event.title + ' ' + range(event) + '" style="' + geometry +
+        '"><strong>' + event.title + '</strong></button>';
+    }).join('');
+    const line = showNow
+      ? '<span class="rt-grid-now" style="top:' + offset(exampleNow) + 'px"><span>Agora ' + clock(exampleNow) + '</span></span>' : '';
+    return allDay + '<div class="rt-grid-wrap" role="group" aria-label="Compromissos por horário">' +
+      '<div class="rt-grid-axis" aria-hidden="true">' +
+      ticks.map((time) => '<span class="rt-tick" style="top:' + offset(time) + 'px">' + clock(time) + '</span>').join('') +
+      '</div><div class="rt-hours" style="height:' + offset(end) + 'px">' +
+      ticks.map((time) => '<i class="rt-hour-rule" aria-hidden="true" style="top:' + offset(time) + 'px"></i>').join('') +
+      blocks + line + '</div></div><div class="rt-event-inspect" id="rotina-inspect" aria-live="polite"></div>';
+  }
+
+  function updateInspected() {
+    const details = element('inspect');
+    if (!details) return;
+    const event = eventsFor(date).find((entry) => entry.id === inspectedId);
+    details.innerHTML = event
+      ? '<strong>' + event.title + '</strong><span>' + range(event) + '  ' + kinds[event.kind] +
+        (event.note ? '  ' + event.note : '') + '</span>'
+      : '';
+    root.querySelectorAll('[data-item]').forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.item) === inspectedId)));
+  }
+
+  function monthMarkup() {
+    const month = atDay(date);
+    month.setUTCDate(1);
+    const first = dayKey(month);
+    const start = offsetDay(first, -month.getUTCDay());
+    const last = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)).getUTCDate();
+    const length = 7 * Math.ceil((month.getUTCDay() + last) / 7);
+    return Array.from({ length }, (_, index) => {
+      const current = offsetDay(start, index);
+      const items = eventsFor(current);
+      const outside = current.slice(0, 7) !== first.slice(0, 7);
+      const label = capitalize(fullDate.format(atDay(current))) + ', ' + countText(items.length);
+      const two = items.slice(0, 2);
+      return '<button class="rt-month-cell cursor-interaction' + (outside ? ' rt-outside' : '') +
+        '" type="button" data-pick="' + current + '" aria-label="' + label +
+        '" aria-pressed="' + (current === date) + '"' + (current === exampleToday ? ' aria-current="date"' : '') + '>' +
+        '<span class="rt-date">' + atDay(current).getUTCDate() + '</span>' +
+        two.map((event) => '<span class="rt-month-summary" data-kind="' + event.kind + '">' + event.title + '</span>').join('') +
+        (items.length > 2 ? '<span class="rt-overflow">+' + (items.length - 2) + '</span>' : '') +
+        (items.length ? '<span class="rt-mobile-count">' +
+          [...new Set(items.map((event) => event.kind))].slice(0, 2)
+            .map((kind) => '<i data-kind="' + kind + '" aria-hidden="true"></i>').join('') +
+          items.length + '</span>' : '') + '</button>';
+    }).join('');
+  }
+
+  function render(announce = false) {
+    const daily = view === 'day';
+    const label = capitalize(fullDate.format(atDay(date)));
+    const events = eventsFor(date);
+    element('period').textContent = daily ? label : capitalize(monthDate.format(atDay(date)));
+    root.querySelector('[data-step="-1"]').setAttribute('aria-label', daily ? 'Dia anterior' : 'Mês anterior');
+    root.querySelector('[data-step="1"]').setAttribute('aria-label', daily ? 'Próximo dia' : 'Próximo mês');
+    root.querySelectorAll('[data-view]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
+    root.querySelectorAll('[data-mode]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+    element('day').hidden = !daily;
+    element('month').hidden = daily;
+    element('month-detail').hidden = daily;
+    if (daily) {
+      element('day-items').innerHTML = mode === 'agenda'
+        ? agendaMarkup(events, date === exampleToday) : renderHours(events, date === exampleToday);
+      updateInspected();
+    } else {
+      element('month-days').innerHTML = monthMarkup();
+      element('picked').textContent = label;
+      element('count').textContent = events.length ? countText(events.length) : '';
+      element('picked-items').innerHTML = agendaMarkup(events, false);
+    }
+    if (announce) element('announcement').textContent = label + ', ' + countText(events.length);
+  }
+
+  function step(offset) {
+    if (view === 'day') {
+      date = offsetDay(date, offset);
+      return;
+    }
+    const old = atDay(date);
+    const target = new Date(Date.UTC(old.getUTCFullYear(), old.getUTCMonth() + offset, 1, 12));
+    const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+    target.setUTCDate(Math.min(old.getUTCDate(), last));
+    date = dayKey(target);
+  }
+
+  root.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button || !root.contains(button)) return;
+    const action = button.dataset;
+    if (action.item !== undefined) {
+      inspectedId = Number(action.item);
+      updateInspected();
+      return;
+    }
+    if (action.view) view = action.view;
+    else if (action.mode) mode = action.mode;
+    else if (action.step) step(Number(action.step));
+    else if (action.today !== undefined) date = exampleToday;
+    else if (action.pick) date = action.pick;
+    else if (action.openDay !== undefined) { view = 'day'; mode = 'agenda'; }
+    else return;
+
+    inspectedId = null;
+    render(true);
+    if (action.pick) root.querySelector('[data-pick="' + date + '"]')?.focus({ preventScroll: true });
+    if (action.openDay !== undefined) root.querySelector('[data-view="day"]').focus({ preventScroll: true });
+    window.openai?.setWidgetState?.({ modelContent: { date, view, mode } })?.catch(() => {});
+  });
+
+  readSaved(window.openai?.widgetState);
+  window.addEventListener('openai:set_globals', (event) => {
+    if (readSaved(event.detail?.globals?.widgetState)) render();
+  });
+  render();
+})();
+</script>

@@ -85,15 +85,27 @@ export function McpSettingsPanel() {
     }
   };
 
+  const refreshLogs = async (nextOffset: number) => {
+    setLoading(true);
+    setError('');
+    try {
+      await loadLogs(adminKey, nextOffset);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os registros do MCP.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <Card className="space-y-5">
+    <Card className="settings-mcp space-y-5">
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-surface-active text-accent">
           <KeyRound size={18} />
         </span>
         <div className="min-w-0">
-          <h3 className="font-display text-lg font-semibold tracking-tight text-primary">Acesso do MCP</h3>
-          <p className="text-xs text-tertiary">Gerencie o acesso ao servidor e consulte os registros.</p>
+          <h2 className="panel-title">Acesso do MCP</h2>
+          <p className="text-sm text-tertiary">Gerencie o acesso ao servidor e consulte os registros.</p>
         </div>
       </div>
 
@@ -144,8 +156,8 @@ export function McpSettingsPanel() {
           {newApiKey && (
             <div className="space-y-2 rounded-lg border border-accent/30 bg-surface-active p-4">
               <p className="text-sm font-medium text-primary">Chave MCP — exibida somente agora</p>
-              <div className="flex gap-2">
-                <TextInput readOnly value={newApiKey} className="font-mono text-xs" />
+            <div className="flex gap-2">
+                <TextInput readOnly aria-label="Chave MCP" value={newApiKey} className="min-w-0 font-mono text-xs" />
                 <Button variant="secondary" aria-label="Copiar chave MCP" onClick={() => void copyApiKey()}>
                   <Copy size={16} />
                 </Button>
@@ -163,10 +175,10 @@ export function McpSettingsPanel() {
         <div className="space-y-3 border-t border-border-subtle pt-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h4 className="text-sm font-semibold text-primary">Log de ações MCP</h4>
+              <h3 className="text-sm font-semibold text-primary">Log de ações MCP</h3>
               <p className="text-xs text-tertiary">Armazena operação, resultado e erro técnico; nunca os dados enviados.</p>
             </div>
-            <Button variant="ghost" disabled={loading} onClick={() => void loadLogs(adminKey, 0)}>
+            <Button variant="ghost" disabled={loading} onClick={() => void refreshLogs(0)}>
               <span className="inline-flex items-center gap-2"><RefreshCw size={14} /> Atualizar</span>
             </Button>
           </div>
@@ -192,8 +204,8 @@ export function McpSettingsPanel() {
           <div className="flex items-center justify-between text-xs text-tertiary">
             <span>{logs ? `${logs.total} registro(s)` : 'Carregando registros…'}</span>
             <div className="flex gap-2">
-              <Button variant="secondary" aria-label="Página anterior dos logs" disabled={loading || offset === 0} onClick={() => void loadLogs(adminKey, Math.max(0, offset - (logs?.limit || 25)))}><ChevronLeft size={16} /></Button>
-              <Button variant="secondary" aria-label="Próxima página dos logs" disabled={loading || !logs || offset + logs.limit >= logs.total} onClick={() => void loadLogs(adminKey, offset + (logs?.limit || 25))}><ChevronRight size={16} /></Button>
+              <Button variant="secondary" aria-label="Página anterior dos logs" disabled={loading || offset === 0} onClick={() => void refreshLogs(Math.max(0, offset - (logs?.limit || 25)))}><ChevronLeft size={16} /></Button>
+              <Button variant="secondary" aria-label="Próxima página dos logs" disabled={loading || !logs || offset + logs.limit >= logs.total} onClick={() => void refreshLogs(offset + (logs?.limit || 25))}><ChevronRight size={16} /></Button>
             </div>
           </div>
         </div>
@@ -210,56 +222,31 @@ interface ServicesPanelProps {
   onToggleRoutine: (enabled: boolean) => void;
 }
 
-export function ServicesPanel({ settings }: { settings: AppSettings }) {
-  if (!settings.todolist.enabled && !settings.gamelist.enabled && !settings.routine.enabled) {
-    return (
-      <Card>
-        <div className="mb-3 flex items-center gap-3">
-          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-surface-active text-accent">
-            <Server size={18} />
-          </span>
-          <div className="min-w-0">
-            <h3 className="font-display text-lg font-semibold tracking-tight text-primary">Serviços</h3>
-            <p className="truncate text-[10px] font-medium uppercase tracking-widest text-tertiary">
-              Módulos do painel
-            </p>
-          </div>
-        </div>
-        <p className="text-sm text-tertiary">
-          Nenhum serviço ativo. Vá para a página de Configurações para ativar os módulos disponíveis.
-        </p>
-      </Card>
-    );
-  }
-  return null;
-}
-
 export function ServicesSettingsCard({ settings, saving, onToggleGamelist, onToggleTodolist, onToggleRoutine }: ServicesPanelProps) {
+  const modules = [
+    { label: 'Tarefas', enabled: settings.todolist.enabled, toggle: onToggleTodolist },
+    { label: 'Rotina', enabled: settings.routine.enabled, toggle: onToggleRoutine },
+    { label: 'GameList', enabled: settings.gamelist.enabled, toggle: onToggleGamelist },
+  ];
   return (
-    <Card className="space-y-5">
+    <Card className="settings-modules space-y-4">
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-surface-active text-accent">
           <Server size={18} />
         </span>
         <div className="min-w-0">
-          <h3 className="font-display text-lg font-semibold tracking-tight text-primary">Módulos</h3>
-          <p className="truncate text-xs text-tertiary">
-            Ative os módulos que deseja usar.
-          </p>
+          <h2 className="panel-title">Módulos</h2>
+          <p className="text-sm text-tertiary">Escolha o que aparece no menu e no painel.</p>
         </div>
       </div>
-      <label className="flex cursor-pointer items-center gap-3">
-        <Toggle checked={settings.gamelist.enabled} disabled={saving} onChange={onToggleGamelist} />
-        <span className={`settings-module-label text-sm font-medium ${settings.gamelist.enabled ? 'is-enabled' : 'is-disabled'}`}>GameList</span>
-      </label>
-      <label className="flex cursor-pointer items-center gap-3">
-        <Toggle checked={settings.todolist.enabled} disabled={saving} onChange={onToggleTodolist} />
-        <span className={`settings-module-label text-sm font-medium ${settings.todolist.enabled ? 'is-enabled' : 'is-disabled'}`}>Tarefas</span>
-      </label>
-      <label className="flex cursor-pointer items-center gap-3">
-        <Toggle checked={settings.routine.enabled} disabled={saving} onChange={onToggleRoutine} />
-        <span className={`settings-module-label text-sm font-medium ${settings.routine.enabled ? 'is-enabled' : 'is-disabled'}`}>Rotina</span>
-      </label>
+      <div className="divide-y divide-border">
+        {modules.map(({ label, enabled, toggle }) => (
+          <label key={label} className="flex cursor-pointer items-center justify-between gap-3 py-2 text-sm font-semibold">
+            <span>{label}</span>
+            <Toggle label={label} checked={enabled} disabled={saving} onChange={toggle} />
+          </label>
+        ))}
+      </div>
     </Card>
   );
 }
@@ -286,23 +273,18 @@ export function GamelistSettingsPanel({
   onImportClick,
 }: GamelistSettingsPanelProps) {
   return (
-    <Card className="space-y-6">
+    <Card className="settings-gamelist space-y-5">
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-surface-active text-accent">
           <Gamepad2 size={18} />
         </span>
         <div className="min-w-0">
-          <h3 className="font-display text-lg font-semibold tracking-tight text-primary">
-            Configurações do GameList
-          </h3>
-          <p className="truncate text-[10px] font-medium uppercase tracking-widest text-tertiary">
-            Gerencie as plataformas
-          </p>
+          <h2 className="panel-title">Configurações do GameList</h2>
         </div>
       </div>
 
       <div>
-        <h4 className="mb-3 text-sm font-medium text-tertiary">Plataformas</h4>
+        <h3 className="mb-1 text-sm font-semibold">Plataformas</h3>
         <p className="mb-4 text-xs text-tertiary">
           Gerencie as plataformas disponíveis. Desmarque para ocultar do menu de adição e filtros.
         </p>
@@ -312,7 +294,7 @@ export function GamelistSettingsPanel({
               key={platform.name}
               className="flex items-center gap-3 rounded-lg border border-border-subtle bg-surface px-3 py-2.5 transition-colors hover:border-border"
             >
-              <Toggle checked={platform.visible} disabled={saving} onChange={() => onTogglePlatform(platform.name)} />
+              <Toggle label={`Visibilidade de ${platform.name}`} checked={platform.visible} disabled={saving} onChange={() => onTogglePlatform(platform.name)} />
               <span className="min-w-0 flex-1 truncate text-sm text-primary">{platform.name}</span>
               {settings.gamelist.platforms.length > 1 && (
                 <button
@@ -333,7 +315,7 @@ export function GamelistSettingsPanel({
       <div className="border-t border-border-subtle pt-6">
         <div className="mb-3 flex items-center gap-3">
           <Import size={16} className="text-accent" />
-          <h4 className="text-sm font-medium text-tertiary">Importar Biblioteca</h4>
+          <h3 className="text-sm font-semibold">Importar biblioteca</h3>
         </div>
         <p className="mb-4 text-xs text-tertiary">
           Importe jogos a partir de um arquivo JSON (formato do teste.json).
@@ -361,6 +343,7 @@ function PlatformAddRow({
   return (
     <div className="mt-4 flex flex-col gap-2 sm:flex-row">
       <TextInput
+        aria-label="Nova plataforma"
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
