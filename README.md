@@ -126,6 +126,24 @@ corepack enable
 pnpm install --frozen-lockfile
 ```
 
+### Verifying changes locally
+
+After installing the workspace dependencies, run the same checks as the GitHub Actions CI workflow from the repository root:
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm test
+```
+
+CI also installs the standalone MCP plugin separately and runs its protocol tests:
+
+```bash
+pnpm --dir dashylife-plugin install --ignore-workspace --frozen-lockfile
+pnpm --dir dashylife-plugin test:protocol
+```
+
 ### Running Locally (Development)
 
 ```bash
