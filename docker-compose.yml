@@ -16,7 +16,7 @@ services:
       context: .
       dockerfile: ./docker/Dockerfile.web
     ports:
-      - "8081:80"
+      - "127.0.0.1:8081:80"
     depends_on:
       - api
     restart: unless-stopped

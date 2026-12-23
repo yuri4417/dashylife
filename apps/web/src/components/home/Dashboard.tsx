@@ -214,6 +214,7 @@ export function Dashboard({ settings, settingsError, loadSettings, todos, games 
           isEditing={taskActions.isEditing}
           formData={taskActions.formData}
           modalError={taskActions.modalError}
+          saving={taskActions.saving}
           errorField={taskActions.errorField}
           onClose={taskActions.closeModal}
           onUpdateForm={taskActions.updateForm}

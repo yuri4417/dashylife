@@ -32,9 +32,9 @@ export interface CreateTodoInput {
 export interface UpdateTodoInput {
   id: string;
   title?: string;
-  description?: string;
+  description?: string | null;
   completed?: boolean;
-  dueDate?: string;
+  dueDate?: string | null;
   startTime?: string | null;
   endTime?: string | null;
   repetition?: Repetition | null;

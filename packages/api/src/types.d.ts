@@ -4,7 +4,8 @@ declare module 'better-sqlite3' {
     pragma(mode: string): any;
     exec(sql: string): this;
     prepare(sql: string): Statement;
-    transaction<Args extends unknown[], Result>(fn: (...args: Args) => Result): (...args: Args) => Result;
+    transaction<Args extends unknown[], Result>(fn: (...args: Args) => Result):
+      ((...args: Args) => Result) & { immediate: (...args: Args) => Result };
     close(): void;
   }
 

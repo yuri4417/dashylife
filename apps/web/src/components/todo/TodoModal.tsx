@@ -11,6 +11,7 @@ interface TodoModalProps {
   isEditing: boolean;
   formData: TodoModalFormData;
   modalError: string;
+  saving: boolean;
   errorField: keyof TodoModalFormData | null;
   onClose: () => void;
   onUpdateForm: (field: keyof TodoModalFormData, value: string) => void;
@@ -23,6 +24,7 @@ export function TodoModal({
   isEditing,
   formData,
   modalError,
+  saving,
   errorField,
   onClose,
   onUpdateForm,
@@ -34,17 +36,19 @@ export function TodoModal({
     <Modal
       title={isEditing ? 'Editar tarefa' : 'Nova tarefa'}
       onClose={onClose}
+      dismissible={!saving}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} disabled={saving}>
             Cancelar
           </Button>
-          <Button variant="primary" onClick={onSave}>
-            {isEditing ? 'Salvar alterações' : 'Criar tarefa'}
+          <Button variant="primary" onClick={onSave} disabled={saving}>
+            {saving ? 'Salvando…' : isEditing ? 'Salvar alterações' : 'Criar tarefa'}
           </Button>
         </>
       }
     >
+      {modalError && !errorField && <FieldError message={modalError} />}
       <Field label="Título">
         <TextInput
           value={formData.title}

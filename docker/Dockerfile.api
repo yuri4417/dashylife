@@ -20,6 +20,7 @@ RUN cd packages/api && pnpm run build
 
 RUN mkdir -p /app/data
 
+ENV DASHYLIFE_API_HOST=0.0.0.0
 EXPOSE 3000
 
 WORKDIR /app/packages/api

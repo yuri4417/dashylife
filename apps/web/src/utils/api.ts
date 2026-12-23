@@ -94,13 +94,21 @@ export function watchTodos(onChange: () => void) {
   };
 }
 
+async function todoSaveError(response: Response, message: string): Promise<Error> {
+  if (response.status === 400) {
+    const payload = await response.json().catch(() => null);
+    if (typeof payload?.error === 'string') return new Error(payload.error);
+  }
+  return new Error(message);
+}
+
 export async function createTodo(input: { title: string; description?: string; dueDate?: string; repetition?: Repetition; startTime?: string | null; endTime?: string | null }): Promise<Todo> {
   const res = await apiFetch('/todos', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  if (!res.ok) throw new Error('Failed to create todo');
+  if (!res.ok) throw await todoSaveError(res, 'Não foi possível criar a tarefa.');
   return res.json();
 }
 
@@ -110,7 +118,7 @@ export async function updateTodo(id: string, input: Omit<UpdateTodoInput, 'id'>)
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  if (!res.ok) throw new Error('Não foi possível atualizar a tarefa.');
+  if (!res.ok) throw await todoSaveError(res, 'Não foi possível atualizar a tarefa.');
   const result: Todo | TodoCompletionResult = await res.json();
   return 'updated' in result ? result : { updated: result };
 }

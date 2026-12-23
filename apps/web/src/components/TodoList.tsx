@@ -15,6 +15,7 @@ export function TodoList({ collection }: { collection: Collection<Todo> }) {
     loading,
     error,
     mutationError,
+    saving,
     modalOpen,
     isEditing,
     formData,
@@ -130,6 +131,7 @@ export function TodoList({ collection }: { collection: Collection<Todo> }) {
           isEditing={isEditing}
           formData={formData}
           modalError={modalError}
+          saving={saving}
           errorField={errorField}
           onClose={closeModal}
           onUpdateForm={updateForm}

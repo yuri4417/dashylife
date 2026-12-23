@@ -210,7 +210,7 @@ test('routine validation, monthly dates, partial updates and MCP share the same 
 
 test('task times support overnight ranges, can be cleared and carry over on repetition', async () => {
   assert.equal((await app.inject({ method: 'POST', url: '/api/todos', payload: { title: 'Horário inválido', startTime: '10:00', endTime: '10:00' } })).statusCode, 400);
-  const overnight = await app.inject({ method: 'POST', url: '/api/todos', payload: { title: 'Tarefa noturna', startTime: '23:00', endTime: '07:00' } });
+  const overnight = await app.inject({ method: 'POST', url: '/api/todos', payload: { title: 'Tarefa noturna', dueDate: '2026-11-15', startTime: '23:00', endTime: '07:00' } });
   assert.equal(overnight.statusCode, 201);
   assert.equal(overnight.json().endTime, '07:00');
   const created = await app.inject({ method: 'POST', url: '/api/todos', payload: {
@@ -248,11 +248,14 @@ test('existing task databases are migrated without losing records', () => {
       const oldDb = new Database(join(process.env.DATA_DIR, 'dashylife.sqlite'));
       oldDb.exec("CREATE TABLE todos (id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT, completed INTEGER NOT NULL DEFAULT 0, due_date TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)");
       oldDb.prepare("INSERT INTO todos (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)").run('legacy', 'Tarefa antiga', '2026-01-01', '2026-01-01');
+      oldDb.prepare("INSERT INTO todos (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)").run('legacy-copy', 'Tarefa antiga', '2026-01-01', '2026-01-01');
       oldDb.close();
       const { app } = await import('./dist/app.js');
       const { db } = await import('./dist/db.js');
       const items = (await app.inject('/api/todos')).json();
-      assert.equal(items[0].title, 'Tarefa antiga');
+      assert.deepEqual(items.map(item => item.id).sort(), ['legacy', 'legacy-copy']);
+      assert.ok(items.every(item => item.title === 'Tarefa antiga'));
+      assert.equal(db.prepare('SELECT count(*) AS count FROM todo_recurrence_advances').get().count, 0);
       const columns = db.prepare('PRAGMA table_info(todos)').all().map((column) => column.name);
       assert.ok(columns.includes('start_time') && columns.includes('end_time'));
       assert.ok(columns.includes('repetition_type') && columns.includes('repetition_interval'));
@@ -406,4 +409,172 @@ test('exceptions survive series changes and deleted categories are not resurrect
   const edited = await app.inject({ method: 'PUT', url: `/api/routine/activities/${series.id}/occurrences/2026-11-08`, payload: { title: 'Nova exceção' } });
   assert.equal(edited.statusCode, 200);
   assert.equal(edited.json().title, 'Nova exceção');
+});
+
+test('optional fields can be cleared explicitly and omissions preserve stored values over web and MCP', async () => {
+  for (const update of [updateViaWeb, updateViaMcp]) {
+    const created = await app.inject({ method: 'POST', url: '/api/todos', payload: {
+      title: 'Campos opcionais', description: 'Descrição a remover', dueDate: '2026-12-02',
+    } });
+    assert.equal(created.statusCode, 201);
+    const { id } = created.json();
+    const preserved = await update(id, { title: 'Manter campos' });
+    assert.equal(preserved.statusCode, 200);
+    assert.equal(preserved.json().description, 'Descrição a remover');
+    assert.equal(preserved.json().dueDate, '2026-12-02');
+
+    assert.equal((await update(id, { description: null, dueDate: null })).statusCode, 200);
+    const current = (await app.inject('/api/todos')).json().find(todo => todo.id === id);
+    assert.equal(current.description, undefined);
+    assert.equal(current.dueDate, undefined);
+    assert.deepEqual(db.prepare('SELECT description, due_date FROM todos WHERE id = ?').get(id),
+      { description: null, due_date: null });
+  }
+});
+
+test('invalid legacy schedules remain readable and fixable while recurrence changes and completion require a real date', async () => {
+  for (const type of ['hours', 'days', 'weeks']) {
+    for (const dueDate of [undefined, '2026-02-30', '2026-04-15T25:00:00Z']) {
+      const invalid = await app.inject({ method: 'POST', url: '/api/todos', payload: {
+        title: 'Repetição inválida', dueDate, repetition: { type, interval: 1 },
+      } });
+      assert.equal(invalid.statusCode, 400);
+    }
+  }
+
+  db.prepare(`
+    INSERT INTO todos (id, title, repetition_type, repetition_interval, created_at, updated_at)
+    VALUES ('legacy-missing-date', 'Repetição antiga', 'days', 1, '2026-05-01', '2026-05-01')
+  `).run();
+  const findLegacy = async () => (await app.inject('/api/todos')).json().find(todo => todo.id === 'legacy-missing-date');
+  assert.deepEqual((await findLegacy()).repetition, { type: 'days', interval: 1 });
+  const renamed = await updateViaWeb('legacy-missing-date', { title: 'Repetição antiga corrigível' });
+  assert.equal(renamed.statusCode, 200);
+  assert.equal((await updateViaMcp('legacy-missing-date', { repetition: { type: 'hours', interval: 1 } })).statusCode, 400);
+  const invalid = await updateViaWeb('legacy-missing-date', { completed: true });
+  assert.equal(invalid.statusCode, 400);
+  assert.match(invalid.json().error, /data inicial/);
+  assert.equal((await findLegacy()).completed, false);
+
+  assert.equal((await updateViaMcp('legacy-missing-date', { dueDate: '2026-05-01' })).statusCode, 200);
+  assert.equal((await updateViaWeb('legacy-missing-date', { dueDate: null })).statusCode, 400);
+  const completed = await updateViaWeb('legacy-missing-date', { completed: true });
+  assert.equal(completed.json().next.dueDate, '2026-05-02T00:00:00.000Z');
+  const cleared = await updateViaMcp('legacy-missing-date', { repetition: null, dueDate: null });
+  assert.equal(cleared.statusCode, 200);
+  assert.equal((await findLegacy()).dueDate, undefined);
+});
+
+test('reopening an occurrence never advances it again, across web and MCP', async () => {
+  for (const [complete, repeat] of [[updateViaWeb, updateViaMcp], [updateViaMcp, updateViaWeb]]) {
+    const original = await createRecurringTodo(`Reabertura via ${complete.name}`);
+    const completed = (await complete(original.id, { completed: true })).json();
+    const successor = completed.next;
+    assert.ok(successor.id);
+    const reopen = await repeat(original.id, { completed: false });
+    assert.equal(reopen.json().updated.completed, false);
+    const repeated = (await repeat(original.id, { completed: true })).json();
+    assert.equal(repeated.updated.completed, true);
+    assert.equal(repeated.next, undefined);
+    const related = (await app.inject('/api/todos')).json().filter(todo => todo.title === original.title);
+    assert.deepEqual(related.map(todo => todo.id).sort(), [original.id, successor.id].sort());
+    assert.ok(db.prepare('SELECT 1 FROM todo_recurrence_advances WHERE todo_id = ?').get(original.id));
+  }
+});
+
+test('daily, legacy weekly and timed hourly recurrence are independent of server time zone', async () => {
+  const initialTimezone = process.env.TZ;
+  const schedules = [
+    { dueDate: '2026-03-08', repetition: { type: 'days', interval: 1 }, expected: '2026-03-09T00:00:00.000Z' },
+    { dueDate: '2026-03-29', repetition: { type: 'weeks', interval: 1 }, expected: '2026-04-05T00:00:00.000Z' },
+    { dueDate: '2026-03-29T23:00:00-03:00', repetition: { type: 'days', interval: 1 }, expected: '2026-03-30T23:00:00-03:00' },
+    { dueDate: '2026-03-08', repetition: { type: 'hours', interval: 2 }, startTime: '23:00', endTime: '23:30',
+      expected: '2026-03-09T00:00:00.000Z', nextStart: '01:00', nextEnd: '01:30' },
+    { dueDate: '2026-03-08', repetition: { type: 'hours', interval: 2 }, startTime: '23:00', endTime: '00:30',
+      expected: '2026-03-09T00:00:00.000Z', nextStart: '01:00', nextEnd: '02:30' },
+    { dueDate: '2026-03-08', repetition: { type: 'hours', interval: 2 }, expected: '2026-03-08T02:00:00.000Z' },
+    { dueDate: '2026-03-08T23:00:00.000Z', repetition: { type: 'hours', interval: 2 }, expected: '2026-03-09T01:00:00.000Z' },
+  ];
+
+  try {
+    for (const zone of ['UTC', 'America/New_York', 'Europe/Berlin']) {
+      process.env.TZ = zone;
+      for (const { expected, nextStart, nextEnd, ...schedule } of schedules) {
+        const created = await app.inject({ method: 'POST', url: '/api/todos', payload: { title: `Fuso ${zone}`, ...schedule } });
+        assert.equal(created.statusCode, 201);
+        const response = await updateViaWeb(created.json().id, { completed: true });
+        assert.equal(response.statusCode, 200);
+        const next = response.json().next;
+        assert.equal(next.dueDate, expected, zone);
+        assert.equal(next.startTime, nextStart);
+        assert.equal(next.endTime, nextEnd);
+      }
+    }
+  } finally {
+    process.env.TZ = initialTimezone;
+  }
+});
+
+test('web and MCP validate the final date and time pair without blocking unrelated edits', async () => {
+  const times = { startTime: '09:00', endTime: '10:00' };
+  const createViaWeb = payload => app.inject({ method: 'POST', url: '/api/todos', payload });
+  const createViaMcp = payload => app.inject({
+    method: 'POST', url: '/api/mcp/tools/create_todo', headers: { authorization: `Bearer ${mcpKey}` }, payload,
+  });
+
+  for (const [create, update] of [[createViaWeb, updateViaWeb], [createViaMcp, updateViaMcp]]) {
+    for (const dueDate of [undefined, '2026-12-23T25:00:00.000Z']) {
+      const invalid = await create({ title: 'Sem data válida', dueDate, ...times });
+      assert.equal(invalid.statusCode, 400);
+      assert.match(invalid.json().error, /data válida.*dois horários/);
+    }
+
+    const withDate = await create({ title: 'Com data e horário', dueDate: '2026-12-23', ...times });
+    assert.ok([200, 201].includes(withDate.statusCode));
+    const { id } = withDate.json();
+    const onlyDate = await update(id, { dueDate: null });
+    assert.equal(onlyDate.statusCode, 400);
+    assert.match(onlyDate.json().error, /remova os dois horários/);
+    const stored = (await app.inject('/api/todos')).json().find(todo => todo.id === id);
+    assert.deepEqual(stored, withDate.json());
+
+    const partial = await update(id, { endTime: '10:30' });
+    assert.equal(partial.statusCode, 200);
+    assert.equal(partial.json().startTime, '09:00');
+    assert.equal(partial.json().endTime, '10:30');
+    const cleared = await update(id, { dueDate: null, startTime: null, endTime: null });
+    assert.equal(cleared.statusCode, 200);
+    assert.deepEqual(db.prepare('SELECT due_date, start_time, end_time FROM todos WHERE id = ?').get(id),
+      { due_date: null, start_time: null, end_time: null });
+    assert.equal((await update(id, times)).statusCode, 400);
+  }
+
+  db.prepare(`
+    INSERT INTO todos (id, title, start_time, end_time, created_at, updated_at)
+    VALUES ('legacy-timed-without-date', 'Horário legado', '09:00', '10:00', '2026-12-23', '2026-12-23')
+  `).run();
+  const id = 'legacy-timed-without-date';
+  const edited = await updateViaMcp(id, { description: 'Edição parcial legítima' });
+  assert.equal(edited.statusCode, 200);
+  assert.equal(edited.json().dueDate, undefined);
+  assert.equal(edited.json().startTime, '09:00');
+  assert.equal((await updateViaWeb(id, { endTime: '11:00' })).statusCode, 400);
+  const repaired = await updateViaWeb(id, { dueDate: '2026-12-23' });
+  assert.equal(repaired.statusCode, 200);
+  assert.equal(repaired.json().dueDate, '2026-12-23');
+  assert.equal(repaired.json().endTime, '10:00');
+});
+
+test('correcting the calendar day of a legacy invalid timestamp enables task completion', async () => {
+  db.prepare(`
+    INSERT INTO todos (id, title, due_date, repetition_type, repetition_interval, created_at, updated_at)
+    VALUES ('legacy-timestamp', 'Timestamp legado', '2026-12-23T25:00:00.000Z', 'days', 1, '2026-12-23', '2026-12-23')
+  `).run();
+  assert.equal((await updateViaWeb('legacy-timestamp', { completed: true })).statusCode, 400);
+  const repaired = await updateViaWeb('legacy-timestamp', { dueDate: '2026-12-23' });
+  assert.equal(repaired.statusCode, 200);
+  assert.equal(repaired.json().dueDate, '2026-12-23');
+  const finished = await updateViaMcp('legacy-timestamp', { completed: true });
+  assert.equal(finished.statusCode, 200);
+  assert.equal(finished.json().next.dueDate, '2026-12-24T00:00:00.000Z');
 });

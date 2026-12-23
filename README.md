@@ -38,7 +38,8 @@ During development, the following AI models were utilized:
 - Create, edit, complete, and delete tasks with optional descriptions and due dates.
 - Changes made from another device or through MCP appear automatically in open views connected to the same server.
 - Add optional start and end times; tasks without times are all-day events.
-- Repeat tasks at intervals of hours, days, or weeks. Weekly repetition supports multiple weekdays; completing a recurring task creates its next occurrence.
+- Repeat tasks at intervals of hours, days, or weeks. New or changed schedules need a valid first date. Once this version records that an occurrence generated a successor, reopening and completing it again leaves the schedule as it is. The upgrade preserves existing records and does not infer older links between occurrences. If an old recurring task lacks a valid date, set a date or turn off repetition before completing it.
+- Daily and weekly repetition follows calendar dates independently of the server time zone, keeping any start and end times. Hourly repetition with explicit times advances the start by the chosen interval and preserves the duration across midnight. With no explicit times, it advances the stored timestamp (midnight UTC for a date-only value) and keeps the task without start and end times.
 - View dated tasks alongside activities in the Routine calendar. Weekly tasks with selected weekdays show their future occurrences without creating duplicate task records; editing or deleting a projected occurrence affects the pending recurring task.
 
 ### Routine
@@ -112,9 +113,19 @@ dashylife/
 
 - **Node.js** 22 or higher
 - **pnpm** 9.0.0, as pinned in `package.json`
+- **Python 3**, **make**, and a **C++ compiler** (such as `g++`). The SQLite dependency's install script can invoke `node-gyp` and compile native code even when the package includes a prebuilt binary.
 - **Docker** and **docker-compose** (optional, for containerized deployment)
 
 ### Installation
+
+On Debian or Ubuntu, prepare the native build tools before installing the project dependencies.
+
+```bash
+sudo apt update
+sudo apt install python3 build-essential
+```
+
+On other Linux distributions, install the equivalent Python 3, make, and C++ compiler packages.
 
 ```bash
 # Clone the repository
@@ -135,19 +146,20 @@ pnpm run dev
 
 This will start:
 
-- **API** — `http://localhost:3000`
-- **Web** — `http://localhost:5173` (Vite dev server)
+- **API** — `http://127.0.0.1:3000`
+- **Web** — `http://127.0.0.1:5173` (Vite dev server)
 
 ### Access from the local network
 
-The Vite dev server binds to all interfaces (`host: true`), so the web app is reachable from other devices (e.g. phones) on the same network. The API already listens on `0.0.0.0:3000`, and `/api` requests are proxied by Vite, so no extra config is needed.
+Both development servers listen on loopback by default. For a temporary test on a trusted LAN, start the API as usual, then run the web server with an explicit LAN binding:
 
 ```bash
-# Find your machine's LAN IP
-hostname -I
+pnpm --filter @dashylife/api dev
+# In a second terminal, from the repository root:
+pnpm --filter @dashylife/web dev --host 0.0.0.0
 ```
 
-Then open `http://<LAN-IP>:5173` on the other device (e.g. `http://192.168.1.10:5173`).
+On the other device, open `http://<LAN-IP>:5173`. Vite forwards `/api` to the local API, so the API itself stays on loopback. Anyone who can reach the development web server can access the application data. Use this option on a trusted LAN with test data.
 
 ### Running Individual Services
 
@@ -176,7 +188,11 @@ docker compose up -d --build
 This deploys:
 
 - **API** within the Compose network (with persistent SQLite data via `./data`)
-- **Web** on host port `8081` (served through Nginx, which proxies `/api`)
+- **Web** at `http://127.0.0.1:8081` on the Docker host (served through Nginx, which proxies `/api`)
+
+Use Docker Engine 28.0.0 or newer when relying on localhost publishing to restrict access to the Docker host. On older releases, other machines on the same local network segment can reach ports published to localhost. [Docker port publishing documentation](https://docs.docker.com/engine/network/port-publishing/#publishing-ports)
+
+For remote access, keep the direct port private and put the entire application, including `/api`, behind external access control. Examples include a private VPN limited to trusted users or a reverse proxy that enforces authentication and HTTPS. The MCP key protects MCP routes only.
 
 To stop:
 
@@ -230,9 +246,10 @@ in that action log. Local transport errors are written to `stderr`.
 Install the plugin dependencies as described in
 [dashylife-plugin/README.md](dashylife-plugin/README.md). Configure the MCP host
 to launch `node server/index.js` from the `dashylife-plugin` directory, with
-the two environment variables above. For a separate machine, use the VM's
-reachable address for `DASHYLIFE_URL`. A private LAN address is not directly
-reachable by a cloud-hosted client.
+the two environment variables above. On the same machine, use the loopback
+address for `DASHYLIFE_URL`. From another machine, use a protected address as
+described in [Docker Deployment](#docker-deployment) or run the MCP connector
+on the DashyLife host and use the tunnel described below.
 
 ### ChatGPT through Secure MCP Tunnel
 
@@ -285,6 +302,11 @@ journalctl --user -u dashylife-tunnel.service -n 50 --no-pager
 | `pnpm lint`      | Lint all packages                      |
 | `pnpm format`    | Format all files with Prettier         |
 | `pnpm typecheck` | Type-check all packages                |
-| `pnpm test`      | Run API and MCP route regression tests |
+| `pnpm test`      | Run the API and web regression tests   |
+
+After building the workspace and installing the plugin dependencies, run
+`pnpm --dir dashylife-plugin test:protocol` for the MCP protocol check and
+`pnpm --dir dashylife-plugin test:integration` for the local MCP, API and
+temporary SQLite database integration.
 
 ---

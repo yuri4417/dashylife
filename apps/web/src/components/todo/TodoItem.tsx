@@ -61,7 +61,7 @@ export function TodoItem({ todo, completed = false, onEdit, onComplete, onDelete
       </div>
       {todo.dueDate && (
         <span className={`todo-due-date ${highlight ? `is-${highlight}` : ''}`}>
-          {completed ? formatDate(todo.dueDate) : getDueDateDisplay(todo)}
+          {completed ? formatDate(todo.dueDate.slice(0, 10)) : getDueDateDisplay(todo)}
         </span>
       )}
       {!completed && (

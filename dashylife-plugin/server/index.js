@@ -65,7 +65,7 @@ function createServer() {
   register('create_todo', 'Cria uma tarefa.', z.object({
     title: z.string().min(1),
     description: z.string().optional(),
-    dueDate: z.string().optional().describe('Data da tarefa; obrigatória quando dias da semana são selecionados.'),
+    dueDate: z.string().optional().describe('Data inicial da tarefa; obrigatória para qualquer repetição.'),
     startTime: time.optional().describe('Horário inicial HH:mm; informe junto com endTime. Sem horários, a tarefa ocupa o dia inteiro.'),
     endTime: time.optional().describe('Horário final HH:mm; se for menor que startTime, termina no dia seguinte. Não pode ser igual a startTime.'),
     repetition: taskRepetition.optional(),
@@ -73,9 +73,9 @@ function createServer() {
   register('update_todo', 'Atualiza uma tarefa pelo ID.', z.object({
     id: z.string().min(1),
     title: z.string().optional(),
-    description: z.string().optional(),
+    description: z.string().nullable().optional().describe('Use null para remover a descrição.'),
     completed: z.boolean().optional(),
-    dueDate: z.string().optional(),
+    dueDate: z.string().nullable().optional().describe('Data inicial da tarefa; use null para remover a data de uma tarefa sem repetição.'),
     startTime: time.nullable().optional().describe('Horário inicial HH:mm; use null nos dois horários para removê-los.'),
     endTime: time.nullable().optional().describe('Horário final HH:mm; se for menor que startTime, termina no dia seguinte. Use null nos dois horários para removê-los.'),
     repetition: taskRepetition.nullable().optional().describe('Use null para remover a repetição.'),

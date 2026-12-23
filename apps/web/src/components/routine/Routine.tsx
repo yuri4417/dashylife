@@ -70,6 +70,8 @@ export function Routine({ collection, initialDate, initialView }: { collection: 
   const [categoryColor, setCategoryColor] = useState('#8bbf85');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const savePending = useRef(false);
   const loadVersion = useRef(0);
   const [gridStart, gridEnd] = visibleRange(date, view);
   const start = dateString(new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() - 1)), end = dateString(gridEnd);
@@ -90,9 +92,12 @@ export function Routine({ collection, initialDate, initialView }: { collection: 
   };
   const update = (key: keyof Form, value: string) => setForm(current => current && ({ ...current, [key]: value }));
   const save = async () => {
-    if (!form) return;
+    if (!form || savePending.current) return;
     if (!form.title.trim() || !form.startDate) { setError('Informe o título e a data da atividade.'); return; }
     if (!!form.startTime !== !!form.endTime || (form.startTime && form.endTime === form.startTime)) { setError('Informe horários de início e fim válidos e diferentes.'); return; }
+    savePending.current = true;
+    setSaving(true);
+    setError('');
     try {
       if (editing && editScope === 'occurrence') {
         const changes: Record<string, unknown> = {};
@@ -104,7 +109,12 @@ export function Routine({ collection, initialDate, initialView }: { collection: 
         await requestRoutine(`/activities/${editing.id}/occurrences/${editing.originalDate}`, 'PUT', changes);
       } else await requestRoutine(`/activities${editing ? `/${editing.id}` : ''}`, editing ? 'PUT' : 'POST', { title: form.title.trim(), description: form.description || null, categoryId: form.categoryId || null, startDate: form.startDate, startTime: form.startTime || null, endTime: form.endTime || null, recurrence: form.frequency ? { frequency: form.frequency, interval: Math.max(1, Number(form.interval) || 1), ...(form.frequency === 'weekly' && form.weekdays.length ? { weekdays: form.weekdays } : {}), ...(form.endDate ? { endDate: form.endDate } : {}) } : null });
       setForm(null); setEditing(null); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível salvar a atividade.'); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível salvar a atividade.');
+    } finally {
+      savePending.current = false;
+      setSaving(false);
+    }
   };
   const edit = (activity: Activity, scope: 'series' | 'occurrence') => { setEditScope(scope); setEditChoice(null); setEditing(activity); setError(''); setForm({ title: activity.title, description: activity.description || '', categoryId: activity.categoryId || '', startDate: scope === 'occurrence' ? activity.occurrenceDate : activity.startDate, startTime: activity.startTime || '', endTime: activity.endTime || '', frequency: activity.recurrence?.frequency || '', interval: String(activity.recurrence?.interval || 1), weekdays: activity.recurrence?.weekdays || [], endDate: activity.recurrence?.endDate || '' }); };
   const chooseSeries = async (activity: Activity) => { try { const series = await requestRoutine<Omit<Activity, 'occurrenceDate' | 'originalDate'>>(`/activities/${activity.id}`); edit({ ...series, occurrenceDate: activity.occurrenceDate, originalDate: activity.originalDate }, 'series'); } catch (e) { setEditChoice(null); setError(e instanceof Error ? e.message : 'Não foi possível carregar a série.'); } };
@@ -117,10 +127,10 @@ export function Routine({ collection, initialDate, initialView }: { collection: 
     {todosError && <p role="alert" className="mb-4 text-sm text-danger">{todosError}</p>}
     {loading ? <div className="panel routine-calendar-card" role="status"><p className="text-sm text-tertiary">Carregando rotina…</p></div> : <CalendarView date={date} view={view} onDateChange={selectDate} onViewChange={selectView} activities={activities} todos={todos} categories={categories} onCreate={key => { setEditing(null); setEditScope('series'); setError(''); setForm(blank(key)); }} onEdit={entry => { if (entry.kind === 'activity') { if (entry.value.recurrence || entry.value.isException) setEditChoice(entry.value); else edit(entry.value, 'series'); } else taskActions.openEditModal(entry.value); }} onDelete={entry => { setError(''); if (entry.kind === 'todo') setDeletingTask(entry.value); else if (entry.value.recurrence || entry.value.isException) setDeleting(entry.value); else if (window.confirm('Excluir esta atividade?')) void remove(entry.value, 'series'); }} />}
     {taskActions.mutationError && <p role="alert" className="mt-4 text-sm text-danger">{taskActions.mutationError}</p>}
-    {taskActions.modalOpen && <TodoModal isEditing={taskActions.isEditing} formData={taskActions.formData} modalError={taskActions.modalError} errorField={taskActions.errorField} onClose={taskActions.closeModal} onUpdateForm={taskActions.updateForm} onToggleRepetition={taskActions.setRepetitionEnabled} onWeekdaysChange={taskActions.setRepetitionWeekdays} onSave={() => void taskActions.saveTodo()} />}
+    {taskActions.modalOpen && <TodoModal isEditing={taskActions.isEditing} formData={taskActions.formData} modalError={taskActions.modalError} saving={taskActions.saving} errorField={taskActions.errorField} onClose={taskActions.closeModal} onUpdateForm={taskActions.updateForm} onToggleRepetition={taskActions.setRepetitionEnabled} onWeekdaysChange={taskActions.setRepetitionWeekdays} onSave={() => void taskActions.saveTodo()} />}
     {deletingTask && <Modal title="Excluir tarefa" onClose={() => setDeletingTask(null)} footer={<><Button variant="ghost" onClick={() => setDeletingTask(null)}>Cancelar</Button><Button onClick={() => { void taskActions.deleteTodo(deletingTask.id); setDeletingTask(null); }}>Excluir</Button></>}><p className="text-sm text-secondary">Deseja excluir a tarefa “{deletingTask.title}”?</p></Modal>}
     {editChoice && <Modal title="Editar atividade recorrente" onClose={() => setEditChoice(null)}><p className="text-sm text-secondary">O que deseja alterar?</p><div className="flex flex-col gap-2"><Button variant="secondary" onClick={() => edit(editChoice, 'occurrence')}>Somente esta ocorrência</Button><Button variant="secondary" onClick={() => void chooseSeries(editChoice)}>Toda a série</Button><Button variant="ghost" onClick={() => setEditChoice(null)}>Cancelar</Button></div></Modal>}
-    {form && <Modal title={editing ? (editScope === 'occurrence' ? 'Editar ocorrência' : 'Editar atividade') : 'Nova atividade'} onClose={() => { setForm(null); setEditing(null); setError(''); }} footer={<><Button variant="ghost" onClick={() => { setForm(null); setEditing(null); }}>Cancelar</Button><Button onClick={() => void save()}>Salvar</Button></>}>
+    {form && <Modal title={editing ? (editScope === 'occurrence' ? 'Editar ocorrência' : 'Editar atividade') : 'Nova atividade'} dismissible={!saving} onClose={() => { setForm(null); setEditing(null); setError(''); }} footer={<><Button variant="ghost" onClick={() => { setForm(null); setEditing(null); }} disabled={saving}>Cancelar</Button><Button onClick={() => void save()} disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</Button></>}>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {editing && editScope === 'occurrence' && <p className="text-xs text-tertiary">Alterações válidas apenas para esta ocorrência{editing.originalDate !== editing.occurrenceDate ? `, originalmente em ${editing.originalDate.split('-').reverse().join('/')}` : ''}.</p>}
       <Field label="Título"><TextInput aria-label="Título da atividade" value={form.title} onChange={e => update('title', e.target.value)}/></Field>

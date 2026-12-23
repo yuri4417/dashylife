@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { mkdirSync } from 'fs';
-import { Todo, Repetition, Game } from '@dashylife/shared';
+import { Todo, Repetition, Game, UpdateTodoInput } from '@dashylife/shared';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,6 +35,12 @@ db.exec(`
     repetition_weekdays TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
+  )
+`);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS todo_recurrence_advances (
+    todo_id TEXT PRIMARY KEY NOT NULL REFERENCES todos(id) ON DELETE CASCADE
   )
 `);
 
@@ -224,7 +230,7 @@ export function createTodo(todo: Omit<Todo, 'id'>): Todo {
   return { ...todo, id, createdAt: todo.createdAt || now, updatedAt: todo.updatedAt || now };
 }
 
-export function updateTodo(id: string, updates: Partial<Pick<Todo, 'title' | 'description' | 'completed' | 'dueDate'>> & { startTime?: string | null; endTime?: string | null; repetition?: Repetition | null }): Todo | undefined {
+export function updateTodo(id: string, updates: Omit<UpdateTodoInput, 'id'>): Todo | undefined {
   const existing = getTodoById(id);
   if (!existing) return undefined;
 

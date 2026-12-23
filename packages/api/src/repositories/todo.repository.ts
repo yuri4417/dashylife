@@ -10,24 +10,75 @@ import {
 import { ApiError, validateTimeRange } from '../validation.js';
 import { notifyTodoChange } from '../todoUpdates.js';
 
-function calculateNextDueDate(dueDate: string, repetition: Repetition): string {
-  const current = new Date(dueDate);
+const MINUTES_PER_DAY = 24 * 60;
+const HOUR_MS = 60 * 60 * 1000;
+const initialDateError = 'Informe uma data inicial válida para a tarefa recorrente.';
+
+function calendarDay(value: string | null | undefined): Date | undefined {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i.test(value)) {
+    return undefined;
+  }
+  const day = value.slice(0, 10);
+  const date = new Date(`${day}T00:00:00.000Z`);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== day || !Number.isFinite(Date.parse(asTimestamp(value)))) {
+    return undefined;
+  }
+  return date;
+}
+
+function asTimestamp(value: string): string {
+  if (value.length === 10) return `${value}T00:00:00.000Z`;
+  const timestamp = value.replace(' ', 'T');
+  return /(?:Z|[+-]\d{2}:?\d{2})$/i.test(timestamp) ? timestamp : `${timestamp}Z`;
+}
+
+function nextDate(date: Date): string {
+  if (!Number.isFinite(date.getTime())) throw new ApiError(400, 'O intervalo da repetição excede as datas suportadas.');
+  const iso = date.toISOString();
+  if (iso.length !== 24) throw new ApiError(400, 'O intervalo da repetição excede as datas suportadas.');
+  return iso;
+}
+
+function timeInMinutes(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
+function formatTime(minutes: number): string {
+  const hour = Math.floor(minutes / 60) % 24;
+  return `${String(hour).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+function nextSchedule({ dueDate, startTime, endTime }: Todo, repetition: Repetition): Pick<Todo, 'dueDate' | 'startTime' | 'endTime'> {
+  const day = calendarDay(dueDate);
+  if (!day || !dueDate) throw new ApiError(400, initialDateError);
   const { type, interval } = repetition;
 
   if (type === 'hours') {
-    current.setHours(current.getHours() + interval);
-  } else if (type === 'days') {
-    current.setDate(current.getDate() + interval);
-  } else if (type === 'weeks' && repetition.weekdays?.length) {
-    const today = current.getUTCDay();
-    const weekdays = [...new Set(repetition.weekdays)].sort((a, b) => a - b);
-    const later = weekdays.find(day => day > today);
-    current.setUTCDate(current.getUTCDate() + (later === undefined ? interval * 7 - today + weekdays[0] : later - today));
-  } else if (type === 'weeks') {
-    current.setDate(current.getDate() + interval * 7);
+    if (!startTime || !endTime) {
+      return { dueDate: nextDate(new Date(Date.parse(asTimestamp(dueDate)) + interval * HOUR_MS)) };
+    }
+    const start = timeInMinutes(startTime);
+    const duration = (timeInMinutes(endTime) - start + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+    const nextStart = start + interval * 60;
+    day.setUTCDate(day.getUTCDate() + Math.floor(nextStart / MINUTES_PER_DAY));
+    return {
+      dueDate: nextDate(day),
+      startTime: formatTime(nextStart),
+      endTime: formatTime(nextStart + duration),
+    };
   }
 
-  return current.toISOString();
+  let days = type === 'days' ? interval : interval * 7;
+  if (type === 'weeks' && repetition.weekdays?.length) {
+    const today = day.getUTCDay();
+    const weekdays = [...repetition.weekdays].sort((a, b) => a - b);
+    const later = weekdays.find(weekday => weekday > today);
+    days = later === undefined ? days - today + weekdays[0] : later - today;
+  }
+  day.setUTCDate(day.getUTCDate() + days);
+  const date = nextDate(day);
+  return { dueDate: dueDate.length === 10 ? date : date.slice(0, 10) + dueDate.slice(10), startTime, endTime };
 }
 
 function validateRepetition(value: Repetition | null | undefined): void {
@@ -40,44 +91,59 @@ function validateRepetition(value: Repetition | null | undefined): void {
   }
 }
 
-function validateWeeklyDate(repetition: Repetition | null | undefined, dueDate: string | undefined): void {
-  if (!repetition?.weekdays?.length) return;
-  const date = typeof dueDate === 'string' ? dueDate.slice(0, 10) : '';
-  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00.000Z`) : new Date(NaN);
-  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date || !Number.isFinite(new Date(dueDate!).getTime())) {
-    throw new ApiError(400, 'Informe uma data válida para a tarefa com dias da semana selecionados.');
+function validateInitialDate(repetition: Repetition | null | undefined, dueDate: string | null | undefined): void {
+  if (repetition && !calendarDay(dueDate)) throw new ApiError(400, initialDateError);
+}
+
+function validateScheduleTimes(
+  dueDate: string | null | undefined, startTime: string | null | undefined, endTime: string | null | undefined,
+): void {
+  validateTimeRange(startTime, endTime);
+  if ((startTime || endTime) && !calendarDay(dueDate)) {
+    throw new ApiError(400, 'Informe uma data válida para a tarefa com horário ou remova os dois horários.');
   }
 }
 
 type TodoUpdate = Omit<UpdateTodoInput, 'id'>;
 
-const updateCompletion = db.transaction((id: string, { completed, ...changes }: TodoUpdate): Todo | TodoCompletionResult | undefined => {
+const hasAdvanced = db.prepare('SELECT 1 FROM todo_recurrence_advances WHERE todo_id = ?');
+const markAdvanced = db.prepare('INSERT INTO todo_recurrence_advances (todo_id) VALUES (?)');
+
+const updateTodo = db.transaction((id: string, input: TodoUpdate): Todo | TodoCompletionResult | undefined => {
   const current = getTodoById(id);
   if (!current) return undefined;
 
-  const hasChanges = Object.values(changes).some((value) => value !== undefined);
-  const updated = current.completed === completed && !hasChanges
-    ? current
-    : dbUpdateTodo(id, { ...changes, completed });
-  if (!updated) return undefined;
-
-  if (!current.repetition && !updated.repetition) return updated;
-  if (current.completed || !updated.completed || !updated.repetition || !updated.dueDate) {
-    return { updated };
+  const repetition = input.repetition === undefined ? current.repetition : input.repetition;
+  const dueDate = input.dueDate === undefined ? current.dueDate : input.dueDate;
+  const completing = input.completed === true && !current.completed;
+  if (input.dueDate !== undefined || input.startTime !== undefined || input.endTime !== undefined || (completing && repetition)) {
+    const startTime = input.startTime === undefined ? current.startTime : input.startTime;
+    const endTime = input.endTime === undefined ? current.endTime : input.endTime;
+    validateScheduleTimes(dueDate, startTime, endTime);
   }
+  if (input.repetition !== undefined || input.dueDate !== undefined || completing) {
+    validateRepetition(repetition);
+    validateInitialDate(repetition, dueDate);
+  }
+  if (input.completed === undefined) return dbUpdateTodo(id, input);
+
+  const { completed, ...changes } = input;
+  const hasChanges = Object.values(changes).some(value => value !== undefined);
+  const updated = current.completed === completed && !hasChanges ? current : dbUpdateTodo(id, input);
+  if (!updated || (!current.repetition && !updated.repetition)) return updated;
+  if (!completing || !updated.repetition || hasAdvanced.get(id)) return { updated };
 
   const now = new Date().toISOString();
   const next = dbCreateTodo({
     title: updated.title,
     description: updated.description,
     completed: false,
-    dueDate: calculateNextDueDate(updated.dueDate, updated.repetition),
-    startTime: updated.startTime,
-    endTime: updated.endTime,
+    ...nextSchedule(updated, updated.repetition),
     repetition: updated.repetition,
     createdAt: now,
     updatedAt: now,
   });
+  markAdvanced.run(id);
   return { updated, next };
 });
 
@@ -87,9 +153,9 @@ export class TodoRepository {
   }
 
   create(input: CreateTodoInput): Todo {
-    validateTimeRange(input.startTime, input.endTime);
+    validateScheduleTimes(input.dueDate, input.startTime, input.endTime);
     validateRepetition(input.repetition);
-    validateWeeklyDate(input.repetition, input.dueDate);
+    validateInitialDate(input.repetition, input.dueDate);
     const now = new Date().toISOString();
     const todo: Omit<Todo, 'id'> = {
       title: input.title,
@@ -108,13 +174,7 @@ export class TodoRepository {
   }
 
   update(id: string, input: TodoUpdate): Todo | TodoCompletionResult | undefined {
-    const current = getTodoById(id);
-    if (!current) return undefined;
-    validateRepetition(input.repetition);
-    validateWeeklyDate(input.repetition === undefined ? current.repetition : input.repetition, input.dueDate === undefined ? current.dueDate : input.dueDate);
-    validateTimeRange(input.startTime === undefined ? current.startTime : input.startTime,
-      input.endTime === undefined ? current.endTime : input.endTime);
-    const updated = input.completed === undefined ? dbUpdateTodo(id, input) : updateCompletion(id, input);
+    const updated = updateTodo.immediate(id, input);
     if (updated) notifyTodoChange();
     return updated;
   }

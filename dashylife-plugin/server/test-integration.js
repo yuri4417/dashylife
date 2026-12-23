@@ -101,6 +101,33 @@ try {
   assert.equal(cleared.startTime, undefined);
   assert.equal(cleared.endTime, undefined);
 
+  const optional = await call('create_todo', {
+    title: 'Limpar opcionais', description: 'Remover', dueDate: '2026-11-16',
+  });
+  const renamed = await call('update_todo', { id: optional.id, title: 'Manter opcionais' });
+  assert.equal(renamed.description, optional.description);
+  assert.equal(renamed.dueDate, optional.dueDate);
+  await call('update_todo', { id: optional.id, description: null, dueDate: null });
+  const withoutOptional = (await call('list_todos')).find(item => item.id === optional.id);
+  assert.equal(withoutOptional.description, undefined);
+  assert.equal(withoutOptional.dueDate, undefined);
+
+  const timed = await call('create_todo', { title: 'Horários e data', dueDate: '2026-11-16', startTime: '09:00', endTime: '10:00' });
+  const clearOnlyDate = await client.callTool({ name: 'update_todo', arguments: { id: timed.id, dueDate: null } });
+  assert.equal(clearOnlyDate.isError, true);
+  assert.match(clearOnlyDate.content[0].text, /remova os dois horários/);
+  const clearedSchedule = await call('update_todo', { id: timed.id, dueDate: null, startTime: null, endTime: null });
+  assert.equal(clearedSchedule.dueDate, undefined);
+  assert.equal(clearedSchedule.startTime, undefined);
+  assert.equal(clearedSchedule.endTime, undefined);
+
+  const reopened = await app.inject({ method: 'PUT', url: `/api/todos/${todo.id}`, payload: { completed: false } });
+  assert.equal(reopened.statusCode, 200);
+  const recompleted = await call('update_todo', { id: todo.id, completed: true });
+  assert.equal(recompleted.updated.completed, true);
+  assert.equal(recompleted.next, undefined);
+  assert.equal((await call('list_todos')).filter(item => item.title === todo.title).length, 4);
+
   const fortnight = await call('create_todo', {
     title: 'Domingo e sexta', dueDate: '2026-11-15',
     repetition: { type: 'weeks', interval: 2, weekdays: [0, 5] },
